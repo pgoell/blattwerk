@@ -12,11 +12,11 @@ LOCK = ROOT / "src/blattwerk/.build.lock"
 def main():
     os.chdir(ROOT)
     LOCK.parent.mkdir(parents=True, exist_ok=True)
-    # Held open until this process exits, which is after npm does. vite removes
+    # Held open until this process exits, which is after bun does. vite removes
     # static/; the lock file lives beside that directory, so the empty does not drop it.
     fd = os.open(LOCK, os.O_CREAT | os.O_RDWR, 0o644)
     fcntl.flock(fd, fcntl.LOCK_EX)
-    raise SystemExit(subprocess.call(["npm", "run", "build", "--prefix", "frontend"]))
+    raise SystemExit(subprocess.call(["bun", "run", "--cwd", "frontend", "build"]))
 
 
 if __name__ == "__main__":

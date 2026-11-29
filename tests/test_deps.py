@@ -1,6 +1,6 @@
 """`mise run deps` installs frontend/node_modules only when the install is missing or stale (#557).
 
-The test copies the deps task out of the repo's mise.toml into a temp dir, with a stub npm first
+The test copies the deps task out of the repo's mise.toml into a temp dir, with a stub bun first
 on PATH. The real frontend/node_modules is never touched.
 """
 
@@ -10,11 +10,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 
-# npm ci ends by writing node_modules/.package-lock.json; the stub does the same.
-STUB_NPM = """#!/bin/sh
-echo "$@" >> "$NPM_LOG"
+# bun install leaves no mark of its end; the task writes node_modules/.installed after it.
+STUB_BUN = """#!/bin/sh
+echo "$@" >> "$BUN_LOG"
 mkdir -p frontend/node_modules/@anthropic-ai/mcpb
-: > frontend/node_modules/.package-lock.json
 """
 
 
@@ -28,37 +27,39 @@ def deps_task():
 
 
 def project(tmp_path):
-    """A temp project with the real deps task, a lock file and the stub npm."""
+    """A temp project with the real deps task, a lock file and the stub bun."""
     (tmp_path / "mise.toml").write_text(deps_task())
     (tmp_path / "frontend").mkdir()
     (tmp_path / "frontend/package.json").write_text("{}\n")
-    lock = tmp_path / "frontend/package-lock.json"
+    lock = tmp_path / "frontend/bun.lock"
     lock.write_text("{}\n")
     (tmp_path / "bin").mkdir()
-    npm = tmp_path / "bin/npm"
-    npm.write_text(STUB_NPM)
-    npm.chmod(0o755)
+    bun = tmp_path / "bin/bun"
+    bun.write_text(STUB_BUN)
+    bun.chmod(0o755)
     os.utime(lock, (1000, 1000))
     return lock
 
 
 def complete_install(tmp_path, mtime=2000):
-    """What a finished npm ci leaves behind, with its .package-lock.json at `mtime`."""
+    """What a finished install leaves behind, with its .installed at `mtime`."""
     (tmp_path / "frontend/node_modules/@anthropic-ai/mcpb").mkdir(parents=True)
-    installed = tmp_path / "frontend/node_modules/.package-lock.json"
+    installed = tmp_path / "frontend/node_modules/.installed"
     installed.write_text("{}\n")
     os.utime(installed, (mtime, mtime))
 
 
 def run_deps(tmp_path):
-    """Run `mise run deps` in tmp_path; True when the stub npm ran."""
-    log = tmp_path / "npm.log"
+    """Run `mise run deps` in tmp_path; True when the stub bun ran."""
+    log = tmp_path / "bun.log"
     env = {
         **os.environ,
         "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}",
-        "NPM_LOG": str(log),
+        "BUN_LOG": str(log),
         "MISE_TRUSTED_CONFIG_PATHS": str(tmp_path),
         "MISE_YES": "1",
+        # A bun from the user's global mise config would come before the stub on PATH.
+        "MISE_DISABLE_TOOLS": "bun",
     }
     result = subprocess.run(
         ["mise", "run", "deps"], cwd=tmp_path, env=env, capture_output=True, text=True
@@ -92,7 +93,7 @@ def test_lock_newer_than_install_installs(tmp_path):
 
 
 def test_an_install_as_old_as_the_lock_is_kept(tmp_path):
-    """npm install writes the lock and the install's copy in the same tick."""
+    """An `.installed` as old as the lock counts as current."""
     project(tmp_path)
     complete_install(tmp_path, mtime=1000)
     assert not run_deps(tmp_path)

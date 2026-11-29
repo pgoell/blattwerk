@@ -1,13 +1,15 @@
 FROM node:22-slim AS frontend
+# Bun installs the packages and starts the scripts; vite and the bundles still run on node.
+COPY --from=oven/bun:1.4-slim /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app/frontend
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+COPY frontend/package.json frontend/bun.lock ./
+RUN bun install --frozen-lockfile
 COPY frontend ./
 # The Claude Desktop extension (frontend/mcpb.mjs) bundles the docs and reads the sheet schema.
 COPY docs/okf /app/docs/okf
 COPY src/blattwerk/sheet.schema.json /app/src/blattwerk/sheet.schema.json
 # Writes to /app/src/blattwerk/static, the extension blattomat.mcpb included.
-RUN npm run build
+RUN bun run build
 
 FROM ghcr.io/astral-sh/uv:python3.14-bookworm-slim
 WORKDIR /app

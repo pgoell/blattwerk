@@ -15,9 +15,9 @@ FRONTEND = Path(__file__).parent.parent / "frontend"
 def test_the_properties_of_the_sheet_model_hold():
     """One run of `mise run test:model`. A property that fails prints its seed, and the seed is
     in what vitest wrote, so it stands in the failure here."""
-    # A group of its own: npm starts vitest, and a kill of npm alone would leave vitest running.
+    # A group of its own: bun starts vitest, and a kill of bun alone would leave vitest running.
     run = subprocess.Popen(
-        ["npm", "test", "--prefix", str(FRONTEND)],
+        ["bun", "run", "--cwd", str(FRONTEND), "test"],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
