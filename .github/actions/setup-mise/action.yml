@@ -26,4 +26,4 @@ runs:
       shell: bash
       run: |
         uv sync
-        bun install --frozen-lockfile --cwd frontend
+        mise run deps
