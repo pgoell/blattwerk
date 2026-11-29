@@ -14,7 +14,7 @@ Dockerfile* @pgoell
 pyproject.toml @pgoell
 uv.lock @pgoell
 package.json @pgoell
-package-lock.json @pgoell
+bun.lock @pgoell
 /REVIEW.md @pgoell
 /scripts/apply-github-settings.sh @pgoell
 /scripts/deploy.sh @pgoell

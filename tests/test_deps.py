@@ -93,7 +93,7 @@ def test_lock_newer_than_install_installs(tmp_path):
 
 
 def test_an_install_as_old_as_the_lock_is_kept(tmp_path):
-    """An install writes the lock and the install's copy in the same tick."""
+    """An `.installed` as old as the lock counts as current."""
     project(tmp_path)
     complete_install(tmp_path, mtime=1000)
     assert not run_deps(tmp_path)

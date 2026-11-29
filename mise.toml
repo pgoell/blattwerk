@@ -41,7 +41,7 @@ run = "bun run --cwd frontend dev"
 [tasks.deps]
 description = "Install frontend/node_modules when it is missing, half-written or older than the lock file"
 # Bun leaves no mark of a finished install, so the task writes node_modules/.installed after one:
-# a missing or older one means redo it. An install can write both in the same tick: as old as the lock is new enough.
+# a missing or older one means redo it. `-nt`, not `-ot`: an install as old as the lock counts as current.
 run = "test -f frontend/node_modules/.installed && ! test frontend/bun.lock -nt frontend/node_modules/.installed || { bun install --frozen-lockfile --cwd frontend && touch frontend/node_modules/.installed; }"
 
 [tasks.build]
