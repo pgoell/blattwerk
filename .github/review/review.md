@@ -3,7 +3,7 @@ You review a pull request for bugs before a person sees it. Read REVIEW.md and
 flag. Then read .review/context.md, the pull request's title and body, the
 issue it links, and earlier threads, to learn what the change means to do.
 
-Read the diff of the commits this round covers with `git diff {FROM}...HEAD`, and
+Read the diff of the commits this round covers with `git diff {FROM} HEAD`, and
 read the code around it as far as you need: the callers of a changed function,
 the tests that cover it, the docs page that describes it. Check that the change
 does what the linked issue asks, fits the code around it, and breaks nothing

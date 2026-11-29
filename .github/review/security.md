@@ -17,7 +17,7 @@ uploads on a data volume. Who may reach what:
 Then read .review/context.md, the pull request's title, body and earlier
 threads.
 
-Read the diff of the commits this round covers with `git diff {FROM}...HEAD` and
+Read the diff of the commits this round covers with `git diff {FROM} HEAD` and
 the code it calls. Look for: a route that answers without the login or token
 check above, or that reads or writes another teacher's data (a missing owner
 check on an id in the path); a token, password hash or secret that reaches the

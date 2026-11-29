@@ -10,7 +10,7 @@
 # and leaves the marker where it was, so the next round that runs reads the
 # skipped commits too.
 #
-#   round.sh plan    writes round, from, comment_id, stop, rerun and skip to $GITHUB_OUTPUT
+#   round.sh plan    writes round, from, diff_from, comment_id, stop, rerun and skip to $GITHUB_OUTPUT
 #   round.sh record  writes the marker comment for this round
 #
 # Reads KIND, PR, BASE_SHA, HEAD_SHA and GH_TOKEN from the environment, and
@@ -73,12 +73,20 @@ case $1 in
         from=$last_sha
       fi
     fi
+    # A merge of the base branch since the last round would count the base's
+    # commits as this pull request's. So the diff starts at a tree: the last
+    # round's commit with the same base merged in. A merge that conflicts
+    # leaves no such tree, and the round reads the whole pull request.
+    diff_from=$from
+    if ! git merge-base --is-ancestor "$BASE_SHA" "$from"; then
+      diff_from=$(git merge-tree --write-tree "$from" "$BASE_SHA" 2>/dev/null | head -1) || diff_from=$BASE_SHA
+    fi
     stop=$rerun
     skip=
     if [ "$KIND" = security ] && [ "$round" -gt 1 ] && [ "$stop" = false ]; then
       # A binary file counts no lines, but any file can still be risky.
-      lines=$(git diff --numstat "$from" "$HEAD_SHA" | awk '{ n += ($1 == "-" ? 0 : $1 + $2) } END { print n + 0 }')
-      risky=$(risky_path "$from")
+      lines=$(git diff --numstat "$diff_from" "$HEAD_SHA" | awk '{ n += ($1 == "-" ? 0 : $1 + $2) } END { print n + 0 }')
+      risky=$(risky_path "$diff_from")
       if [ "$lines" -le "$MAX_SKIP_LINES" ] && [ -z "$risky" ]; then
         skip="the new commits change $lines lines (the limit is $MAX_SKIP_LINES) and no path in .github/CODEOWNERS"
         stop=true
@@ -87,6 +95,7 @@ case $1 in
     {
       echo "round=$round"
       echo "from=$from"
+      echo "diff_from=$diff_from"
       echo "comment_id=$comment_id"
       echo "stop=$stop"
       echo "rerun=$rerun"

@@ -279,13 +279,9 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
-      # The scrub below runs each command in Claude Code's sandbox, which needs
-      # bubblewrap and socat, neither on the runner image, and user namespaces,
-      # which Ubuntu's AppArmor blocks by default.
+      # The scrub below runs each command in Claude Code's sandbox.
       - if: steps.decide.outputs.run == 'true'
-        run: |
-          sudo apt-get install -y -qq bubblewrap socat
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+        uses: ./.github/actions/claude-sandbox
       # Out of the checkout, where the reviewer's git cannot write over it.
       - if: steps.decide.outputs.run == 'true'
         run: cp .github/review/round.sh .github/review/context.sh "$RUNNER_TEMP/"
@@ -302,7 +298,7 @@ jobs:
       - id: prompt
         if: steps.round.outputs.stop == 'false'
         env:
-          FROM: ${{ steps.round.outputs.from }}
+          FROM: ${{ steps.round.outputs.diff_from }}
           ROUND: ${{ steps.round.outputs.round }}
         run: |
           {

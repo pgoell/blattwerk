@@ -59,12 +59,8 @@ jobs:
           else
             { echo '```'; cat "$RUNNER_TEMP/pick.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
-      # Claude Code's sandbox needs bubblewrap and socat, and user namespaces,
-      # which Ubuntu's AppArmor blocks by default (as in ci.yml's review job).
       - if: steps.pick.outputs.area != ''
-        run: |
-          sudo apt-get install -y -qq bubblewrap socat
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+        uses: ./.github/actions/claude-sandbox
       - id: prompt
         if: steps.pick.outputs.area != ''
         run: |

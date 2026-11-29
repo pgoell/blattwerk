@@ -133,8 +133,7 @@ def test_the_native_tests_use_the_mouse_and_the_keyboard_only():
 def test_the_chromium_step_is_bounded_and_runs_no_apt():
     assert "--with-deps" not in code(CI)
     assert "install-deps" not in code(CI)
-    suite = code(CI).split("\n  review:\n")[0]
-    assert not re.search(r"\bapt(-get)?\b", suite)
+    assert not re.search(r"\bapt(-get)?\b", code(CI))
     shards = part(CI, "shards")
     (step,) = [s for s in re.split(r"\n      - ", shards) if "playwright install" in s]
     # One retry of its own, each try with an end.

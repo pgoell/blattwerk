@@ -1,0 +1,13 @@
+name: Set up Claude Code's sandbox
+description: >
+  Claude Code's sandbox needs bubblewrap and socat, neither on the runner image,
+  and user namespaces, which Ubuntu's AppArmor blocks by default. Assumes the
+  repo has already been checked out by the caller.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        sudo apt-get install -y -qq bubblewrap socat
+        sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
