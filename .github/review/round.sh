@@ -26,11 +26,13 @@ marker="<!-- blattwerk-review:$KIND"
 # risky paths have one list. Read from the base branch, as GitHub reads it, so
 # a pull request cannot shorten the list for itself. A `*` here also matches a
 # `/`, which can only call a path risky that is not. Every doubt fails toward
-# running: a file that cannot be read stops the script, and an empty list
-# calls the push risky.
+# running: a base branch with no such file, or an empty list, calls the push
+# risky.
 risky_path() {
   local owners file pattern patterns files
-  owners=$(git show "origin/$GITHUB_BASE_REF:.github/CODEOWNERS")
+  if ! owners=$(git show "origin/$GITHUB_BASE_REF:.github/CODEOWNERS" 2>/dev/null); then
+    echo "(no .github/CODEOWNERS on the base branch)"; return
+  fi
   mapfile -t patterns < <(sed -E 's/#.*//; s/[[:space:]].*//; /^$/d' <<<"$owners")
   if [ "${#patterns[@]}" -eq 0 ]; then echo "(no pattern in .github/CODEOWNERS)"; return; fi
   # NUL-separated, as git quotes a name with a tab, a quote or a byte above

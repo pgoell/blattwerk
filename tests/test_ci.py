@@ -134,6 +134,16 @@ def test_the_chromium_step_is_bounded_and_runs_no_apt():
     assert "--with-deps" not in code(CI)
     assert "install-deps" not in code(CI)
     assert not re.search(r"\bapt(-get)?\b", code(CI))
+    # Only the review job's sandbox runs apt, through its own action.
+    actions = sorted((REPO / ".github/actions").glob("*/action.yml"))
+    with_apt = [a.parent.name for a in actions if re.search(r"\bapt(-get)?\b", a.read_text())]
+    assert with_apt == ["claude-sandbox"]
+    users = [
+        job
+        for job in ("lint", "shards", "webkit", "native", "commits")
+        if "claude-sandbox" in part(CI, job)
+    ]
+    assert users == []
     shards = part(CI, "shards")
     (step,) = [s for s in re.split(r"\n      - ", shards) if "playwright install" in s]
     # One retry of its own, each try with an end.

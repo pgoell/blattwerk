@@ -1,8 +1,7 @@
 name: Set up Claude Code's sandbox
 description: >
   Claude Code's sandbox needs bubblewrap and socat, neither on the runner image,
-  and user namespaces, which Ubuntu's AppArmor blocks by default. Assumes the
-  repo has already been checked out by the caller.
+  and user namespaces, which Ubuntu's AppArmor blocks by default.
 
 runs:
   using: composite
