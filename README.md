@@ -29,7 +29,7 @@ The `pre-push` hook runs `mise run lint`, the commit check and `scripts/check-fi
 ## Layout
 
 - `src/blattwerk/`: FastAPI backend. `auth.py` (accounts), `feedback.py`, `db.py` (SQLite), `maths.py` (the exercise generator), `pdf.py` (the PDF export), `office.py` (the PowerPoint and Word export), `app.py` (legal pages and the built frontend).
-- `frontend/`: React, TypeScript and Vite. `npm run build` writes to `src/blattwerk/static/`, which FastAPI serves.
+- `frontend/`: React, TypeScript and Vite. `bun run build` writes to `src/blattwerk/static/`, which FastAPI serves.
 
 ## Run it
 

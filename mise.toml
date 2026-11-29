@@ -7,6 +7,8 @@ lefthook  = "latest"
 cocogitto = "latest"
 jq        = "latest"
 node      = "22"
+# Installs the frontend's packages and starts its scripts; the scripts still run on node.
+bun       = "1.4"
 
 # A new timestamp is not a source change. mise otherwise rebuilds as soon as the
 # recorded metadata differs, before it asks whether the build is still newer than
@@ -21,7 +23,7 @@ description = "Install git hooks and dependencies"
 run = [
   "lefthook install",
   "uv sync",
-  "npm ci --prefix frontend",
+  "mise run deps",
   # The PDF is printed by Chromium.
   "uv run playwright install --only-shell chromium",
 ]
@@ -34,13 +36,13 @@ run = "uv run uvicorn blattwerk.app:app --reload"
 
 [tasks."dev:web"]
 description = "Run the frontend dev server, proxying /api to :8000"
-run = "npm run dev --prefix frontend"
+run = "bun run --cwd frontend dev"
 
 [tasks.deps]
 description = "Install frontend/node_modules when it is missing, half-written or older than the lock file"
-# npm writes node_modules/.package-lock.json as the last step of an install: a missing or older one means redo it.
-# npm install can write both in the same tick: as old as the lock is new enough.
-run = "test -f frontend/node_modules/.package-lock.json && ! test frontend/package-lock.json -nt frontend/node_modules/.package-lock.json || npm ci --prefix frontend"
+# Bun leaves no mark of a finished install, so the task writes node_modules/.installed after one:
+# a missing or older one means redo it. An install can write both in the same tick: as old as the lock is new enough.
+run = "test -f frontend/node_modules/.installed && ! test frontend/bun.lock -nt frontend/node_modules/.installed || { bun install --frozen-lockfile --cwd frontend && touch frontend/node_modules/.installed; }"
 
 [tasks.build]
 description = "Build the frontend into the package"
@@ -90,7 +92,7 @@ run = "xvfb-run -a uv run pytest -n 0"
 [tasks."test:model"]
 description = "Run the sheet model's property tests: vitest and fast-check, no browser"
 depends = ["deps"]
-run = "npm test --prefix frontend"
+run = "bun run --cwd frontend test"
 
 [tasks.shot]
 description = "Print a sheet: the editor as PNG and the PDF as PNG, into the folder given"
@@ -125,11 +127,11 @@ run = [
   "uv run ruff check",
   "uv run ruff format --check",
   "uv run ty check",
-  "npm run typecheck --prefix frontend",
+  "bun run --cwd frontend typecheck",
   # The schema the server checks a saved sheet against comes from the types: it fails where they moved apart.
-  "npm run schema --prefix frontend -- --check",
+  "bun run --cwd frontend schema --check",
   # The block pages in docs/okf/blocks come from the same schema: it fails where a page differs from it.
-  "npm run okf --prefix frontend -- --check",
+  "bun run --cwd frontend okf --check",
   # The docs bundle keeps up with the schema, the recipes, the evals and the server's error texts.
   "uv run python scripts/okf_check.py",
 ]
@@ -138,8 +140,8 @@ run = [
 description = "Write src/blattwerk/sheet.schema.json from the sheet's types in frontend/src"
 depends = ["deps"]
 run = [
-  "npm run schema --prefix frontend",
-  "npm run okf --prefix frontend",
+  "bun run --cwd frontend schema",
+  "bun run --cwd frontend okf",
 ]
 
 [tasks.fmt]

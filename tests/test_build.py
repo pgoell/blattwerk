@@ -5,7 +5,7 @@ before the age of the build is considered, so the build runs even when it is new
 every source. Side-by-side ``mise run test:webkit`` then each start vite, and vite empties
 ``src/blattwerk/static`` first: one dies with ENOTEMPTY on ``fonts/andika``.
 
-The task hashes contents. The build script holds one lock until npm exits.
+The task hashes contents. The build script holds one lock until bun exits.
 """
 
 import os
@@ -16,23 +16,23 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 
-# npm run build ends by writing the output the task named; the stub does the same.
-STUB_NPM = """#!/bin/sh
-echo vite build >> "$NPM_LOG"
+# bun run build ends by writing the output the task named; the stub does the same.
+STUB_BUN = """#!/bin/sh
+echo vite build >> "$BUN_LOG"
 mkdir -p out
 echo built > out/index.html
 """
 
 # What two vite builds do to one tree: each empties it, then writes fonts/andika.
 STUB_RACE = """#!/bin/sh
-echo start >> "$NPM_LOG"
+echo start >> "$BUN_LOG"
 mkdir -p static/fonts/andika
 echo x > static/fonts/andika/a
 sleep 0.3
 rm -rf static
 mkdir -p static/fonts/andika
 echo y > static/fonts/andika/a
-echo end >> "$NPM_LOG"
+echo end >> "$BUN_LOG"
 """
 
 
@@ -41,7 +41,7 @@ def repo_config():
 
 
 def project(tmp_path):
-    """A temp project with the repo's content-hash setting and a stub npm."""
+    """A temp project with the repo's content-hash setting and a stub bun."""
     flag = repo_config()["settings"]["task"]["source_freshness_hash_contents"]
     assert flag is True
     (tmp_path / "mise.toml").write_text(
@@ -51,26 +51,28 @@ def project(tmp_path):
         "[tasks.build]\n"
         'sources = ["src.txt"]\n'
         'outputs = ["out/index.html"]\n'
-        'run = "npm run build"\n'
+        'run = "bun run build"\n'
     )
     src = tmp_path / "src.txt"
     src.write_text("same\n")
     os.utime(src, (1000, 1000))
     (tmp_path / "bin").mkdir()
-    npm = tmp_path / "bin/npm"
-    npm.write_text(STUB_NPM)
-    npm.chmod(0o755)
+    bun = tmp_path / "bin/bun"
+    bun.write_text(STUB_BUN)
+    bun.chmod(0o755)
     return src
 
 
 def env_for(tmp_path):
-    log = tmp_path / "npm.log"
+    log = tmp_path / "bun.log"
     return {
         **os.environ,
         "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}",
-        "NPM_LOG": str(log),
+        "BUN_LOG": str(log),
         "MISE_TRUSTED_CONFIG_PATHS": str(tmp_path),
         "MISE_YES": "1",
+        # A bun from the user's global mise config would come before the stub on PATH.
+        "MISE_DISABLE_TOOLS": "bun",
         "MISE_STATE_DIR": str(tmp_path / "state"),
     }, log
 
@@ -176,14 +178,14 @@ def test_side_by_side_builds_do_not_empty_the_output_together(tmp_path):
     script.write_text((REPO / "scripts/build_frontend.py").read_text())
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    npm = bin_dir / "npm"
-    npm.write_text(STUB_RACE)
-    npm.chmod(0o755)
-    log = tmp_path / "npm.log"
+    bun = bin_dir / "bun"
+    bun.write_text(STUB_RACE)
+    bun.chmod(0o755)
+    log = tmp_path / "bun.log"
     env = {
         **os.environ,
         "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
-        "NPM_LOG": str(log),
+        "BUN_LOG": str(log),
     }
     procs = [
         subprocess.Popen(

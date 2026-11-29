@@ -2,6 +2,7 @@
 tests/snapshots/mcp_tools.json
 src/blattwerk/sheet.schema.json
 tests/times.json
+frontend/bun.lock
 tests/maths_before_451.json
 tests/maths_before_73.json
 

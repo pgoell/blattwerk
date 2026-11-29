@@ -31,7 +31,7 @@ from blattwerk import (
     uploads,
 )
 
-# `npm run build` in frontend/ writes here.
+# `bun run build` in frontend/ writes here.
 STATIC = Path(__file__).parent / "static"
 
 log = logging.getLogger(__name__)
