@@ -21,12 +21,12 @@ from ui import (
     box,
     centre,
     drawer,
+    expect_lit,
     expect_picked,
     saved,
     user,
 )
 
-THEMES = pytest.mark.parametrize("theme", [None, ""], ids=["blattform", "plain"])
 PARTS = ["header", ".left", ".stage", ".panel", ".sheet", ".dock"]
 MEASURE = """(parts) => Object.fromEntries(parts.map((css) => {
     const box = document.querySelector("main.editor " + css)?.getBoundingClientRect();
@@ -37,23 +37,12 @@ MEASURE = """(parts) => Object.fromEntries(parts.map((css) => {
 # 1400 by 1000, on a phone of 600 by 900 and, with fingers, on the iPad on its side. Blattform's
 # green panel runs the window's height beside the bar.
 DESKTOP = {
-    None: {
-        "header": [236, 0, 1164, 44],
-        ".left": [0, 0, 236, 1000],
-        ".stage": [236, 44, 900, 956],
-        ".panel": [1136, 44, 264, 956],
-        ".sheet": [268, 76, 821, 1161.1],
-        ".dock": [252, 938, 166, 46],
-    },
-    "": {
-        "header": [0, 0, 1400, 44],
-        ".left": [0, 44, 236, 956],
-        ".stage": [236, 44, 900, 956],
-        ".panel": [1136, 44, 264, 956],
-        ".sheet": [268, 76, 821, 1161.1],
-        # One button wider than before #835: "Weitere Formen" sits at the end of the one row.
-        ".dock": [264, 938, 844, 46],
-    },
+    "header": [236, 0, 1164, 44],
+    ".left": [0, 0, 236, 1000],
+    ".stage": [236, 44, 900, 956],
+    ".panel": [1136, 44, 264, 956],
+    ".sheet": [268, 76, 821, 1161.1],
+    ".dock": [252, 938, 213, 46],
 }
 PHONE = {
     "header": [0, 0, 600, 67],
@@ -67,22 +56,12 @@ PHONE = {
 # On its side the bar had two rows and was 91 px high. It is one row now (#272), 49 px high, so all
 # under it lies 42 px higher and the desk and the panels are as much higher.
 ON_ITS_SIDE = {
-    None: {
-        "header": [236, 0, 958, 49],
-        ".left": [0, 0, 236, 834],
-        ".stage": [236, 49, 694, 785],
-        ".panel": [930, 49, 264, 785],
-        ".sheet": [268, 81, 615, 869.8],
-        ".dock": [252, 760, 202, 58],
-    },
-    "": {
-        "header": [0, 0, 1194, 49],
-        ".left": [0, 49, 236, 785],
-        ".stage": [236, 49, 694, 785],
-        ".panel": [930, 49, 264, 785],
-        ".sheet": [268, 81, 615, 869.8],
-        ".dock": [248, 760, 670, 58],
-    },
+    "header": [236, 0, 958, 49],
+    ".left": [0, 0, 236, 834],
+    ".stage": [236, 49, 694, 785],
+    ".panel": [930, 49, 264, 785],
+    ".sheet": [268, 81, 615, 869.8],
+    ".dock": [252, 760, 261, 58],
 }
 
 
@@ -131,52 +110,50 @@ def text(name, z, **more):
     return box(name, "text", TEXT, z=z, **more)
 
 
-@THEMES
-def test_upright_both_panels_start_shut_and_the_sheet_is_wide(editor, theme):
+def test_upright_both_panels_start_shut_and_the_sheet_is_wide(editor):
     """A1"""
-    page = editor(text("a", 1), theme=theme, touch=True)
+    page = editor(text("a", 1), touch=True)
     expect_wide(page)
     for side in ("left", "right"):
-        expect(bar(page, side)).to_have_attribute("aria-pressed", "false")
-    # Blattform's own layout is for a wide window: its tools stand in the bar at the lower edge.
-    expect(page.locator(".dock[role=toolbar]")).to_be_visible()
-    expect(page.locator(".insert, .modes")).to_have_count(0)
+        expect_lit(bar(page, side), "false")
+    # Blattform's own layout is for a wide window: here the tools stand in a rail at the left (#1187).
+    expect(page.locator(".rail[role=toolbar]")).to_be_visible()
+    expect(page.locator(".insert, .dock")).to_have_count(0)
 
 
 @pytest.mark.parametrize("side", ["left", "right"])
 def test_a_drawer_opens_and_shuts_by_its_button_and_lies_over_the_sheet(editor, side):
     """A2"""
-    page = editor(text("a", 1), theme="", touch=True)
+    page = editor(text("a", 1), touch=True)
     expect_wide(page)
     panel = page.locator("aside.left" if side == "left" else "aside.panel")
     before = sheet(page).bounding_box()
     drawer(page, side)
     expect(panel).to_be_visible()
     assert sheet(page).bounding_box() == before
-    # Under the bar, down to the window's lower edge, at the window's own edge and over the sheet.
     head, place, window = page.locator("header").bounding_box(), panel.bounding_box(), IPAD
-    assert place["y"] == head["y"] + head["height"]
     assert place["y"] + place["height"] == window["height"]
     if side == "left":
+        # Under the bar, down to the window's lower edge, at the window's own edge and over the sheet.
+        assert place["y"] == head["y"] + head["height"]
         assert place["x"] == 0
-        x = place["width"] - 5
+        x, y = place["width"] - 5, before["y"] + 5
         assert x > before["x"]
     else:
-        assert place["x"] + place["width"] == window["width"]
-        x = place["x"] + 5
-        assert x < before["x"] + before["width"]
-    y = before["y"] + 5
+        # From below (#1187): the window's width at its foot, over the sheet's lower part.
+        assert place["x"] == 0 and place["width"] == window["width"]
+        x, y = before["x"] + 5, place["y"] + 5
+        assert y < before["y"] + before["height"]
     assert page.evaluate("([x, y]) => !!document.elementFromPoint(x, y).closest('aside')", [x, y])
     bar(page, side).tap()
     expect(panel).to_have_count(0)
-    expect(bar(page, side)).to_have_attribute("aria-pressed", "false")
+    expect_lit(bar(page, side), "false")
     assert sheet(page).bounding_box() == before
 
 
-@THEMES
-def test_upright_the_bar_is_one_row_and_keeps_both_drawer_buttons_in_view(editor, theme):
+def test_upright_the_bar_is_one_row_and_keeps_both_drawer_buttons_in_view(editor):
     """A3"""
-    page = editor(text("a", 1), theme=theme, touch=True)
+    page = editor(text("a", 1), touch=True)
     expect_wide(page)
     top = page.locator("header .top")
     # Two rows of buttons would be twice a button's height.
@@ -189,24 +166,22 @@ def test_upright_the_bar_is_one_row_and_keeps_both_drawer_buttons_in_view(editor
         hit = "([x, y]) => document.elementFromPoint(x, y).closest('button').ariaLabel"
         label = bar(page, side).get_attribute("aria-label")
         assert page.evaluate(hit, centre(bar(page, side))) == label
-    assert inside(page, page.get_by_role("button", name="PDF", exact=True))
+    assert inside(page, page.get_by_role("button", name="Herunterladen", exact=True))
     assert inside(page, page.get_by_label("Mehr", exact=True))
 
 
-@THEMES
-def test_on_its_side_the_ipad_keeps_three_columns(editor, theme):
+def test_on_its_side_the_ipad_keeps_three_columns(editor):
     """A4"""
-    page = editor(text("a", 1), theme=theme, touch="landscape")
+    page = editor(text("a", 1), touch="landscape")
     expect(page.locator("aside.left")).to_be_visible()
     expect(page.locator("aside.panel")).to_be_visible()
-    expect_places(page, ON_ITS_SIDE[theme], [268, 81, 630, 891])
+    expect_places(page, ON_ITS_SIDE, [268, 81, 630, 891])
 
 
-@THEMES
-def test_a_desktop_window_lies_as_before(editor, theme):
+def test_a_desktop_window_lies_as_before(editor):
     """A5"""
-    page = editor(text("a", 1), theme=theme)
-    expect_places(page, DESKTOP[theme], [268, 76, 836, 1182.3])
+    page = editor(text("a", 1))
+    expect_places(page, DESKTOP, [268, 76, 836, 1182.3])
 
 
 def middle(page, kind, name):
@@ -257,24 +232,23 @@ def test_a_tap_on_the_middle_of_the_block_next_to_the_selected_one_selects_it(ed
         expect_picked(page, *((name + "1", name + "2") if kind == "group" else name))
 
 
-@THEMES
-def test_a_turn_upright_shuts_the_panels_and_a_turn_back_shows_them_as_before(editor, theme):
+def test_a_turn_upright_shuts_the_panels_and_a_turn_back_shows_them_as_before(editor):
     """I1"""
-    page = editor(text("a", 1), theme=theme, touch="landscape")
-    # Blattform's left panel holds the insert tools and has no button of its own.
-    shut, other = ("aside.left", "aside.panel") if theme == "" else ("aside.panel", "aside.left")
-    bar(page, "left" if theme == "" else "right").tap()
+    page = editor(text("a", 1), touch="landscape")
+    # The left panel holds the insert tools and has no button of its own.
+    shut, other = "aside.panel", "aside.left"
+    bar(page, "right").tap()
     expect(page.locator(shut)).to_have_count(0)
     at(page, "a").tap()
     expect_picked(page, "a")
     page.set_viewport_size(IPAD)
     expect_wide(page)
     expect_picked(page, "a")
-    expect(page.locator(".dock[role=toolbar]")).to_be_visible()
+    expect(page.locator(".rail[role=toolbar]")).to_be_visible()
     page.set_viewport_size(TURNED)
     expect(page.locator(other)).to_be_visible()
     expect(page.locator(shut)).to_have_count(0)
-    expect(page.locator(".insert")).to_have_count(0 if theme == "" else 1)
+    expect(page.locator(".insert")).to_have_count(1)
     expect_picked(page, "a")
     # A drawer left open upright is shut again after the next turn upright.
     page.set_viewport_size(IPAD)
@@ -302,14 +276,18 @@ def test_a_number_typed_in_the_format_drawer_lands_when_its_button_shuts_the_dra
     assert saved(page, client)[0]["x"] == 25
 
 
-def test_opening_one_drawer_shuts_the_other(editor):
-    """I2"""
+def test_the_pages_and_the_panel_from_below_are_open_together(editor):
+    """I2. The Format panel is none of the drawers since #1187: one opens beside the other."""
     page = editor(text("a", 1), touch=True)
-    for side, other in (("left", "right"), ("right", "left"), ("left", "right")):
-        drawer(page, side)
-        expect(page.locator("aside")).to_have_count(1)
-        expect(page.locator("aside.left" if side == "left" else "aside.panel")).to_be_visible()
-        expect(bar(page, other)).to_have_attribute("aria-pressed", "false")
+    drawer(page, "left")
+    drawer(page, "right")
+    expect(page.locator("aside")).to_have_count(2)
+    for side in ("left", "right"):
+        expect_lit(bar(page, side), "true")
+    # Each shuts by its own button.
+    bar(page, "left").tap()
+    expect(page.locator("aside.left")).to_have_count(0)
+    expect(page.locator("aside.panel")).to_be_visible()
 
 
 def test_a_change_in_the_format_drawer_is_one_step_of_undo(editor):
@@ -323,13 +301,13 @@ def test_a_change_in_the_format_drawer_is_one_step_of_undo(editor):
     undo, redo = (page.get_by_label(label, exact=True) for label in ("Rückgängig", "Wiederholen"))
     expect(undo).to_be_disabled()
     bold.tap()
-    expect(bold).to_have_attribute("aria-pressed", "true")
+    expect_lit(bold, "true")
     assert saved(page, client)[0]["props"]["bold"] is True
     undo.tap()
-    expect(bold).to_have_attribute("aria-pressed", "false")
+    expect_lit(bold, "false")
     expect(undo).to_be_disabled()
     redo.tap()
-    expect(bold).to_have_attribute("aria-pressed", "true")
+    expect_lit(bold, "true")
     expect(redo).to_be_disabled()
     assert saved(page, client)[0]["props"]["bold"] is True
 
@@ -348,13 +326,13 @@ def test_the_format_drawer_opens_and_sets_a_look_while_a_text_stays_open(editor)
     expect(page.locator(FIELD)).to_be_focused()
     bold = page.locator(".panel").get_by_label("Fett", exact=True)
     bold.tap()
-    expect(bold).to_have_attribute("aria-pressed", "true")
+    expect_lit(bold, "true")
     expect(page.locator(FIELD)).to_be_focused()
     page.keyboard.type("y")
     expect(page.locator(FIELD)).to_contain_text("xy")
 
 
-def test_a_tap_on_a_block_beside_the_open_format_drawer_selects_it(editor):
+def test_a_tap_on_a_block_above_the_open_format_panel_selects_it(editor):
     """I5"""
     page = editor(text("a", 1), box("b", "shape", RECT, z=2), touch=True)
     at(page, "a").tap()
@@ -362,36 +340,33 @@ def test_a_tap_on_a_block_beside_the_open_format_drawer_selects_it(editor):
     drawer(page, "right")
     what = page.locator(".panel .what")
     expect(what).to_contain_text("Text")
-    # The drawer lies over the block's right end: the finger comes down left of it.
-    place, edge = at(page, "b").bounding_box(), page.locator("aside.panel").bounding_box()["x"]
-    assert place["x"] + 40 < edge < place["x"] + place["width"]
+    # The panel takes the desk's lower part, and the block lies above it.
+    place, edge = at(page, "b").bounding_box(), page.locator("aside.panel").bounding_box()["y"]
+    assert place["y"] + place["height"] <= edge
     page.touchscreen.tap(place["x"] + 40, place["y"] + place["height"] / 2)
     expect_picked(page, "b")
     expect(what).to_contain_text("Form")
-    expect(bar(page, "right")).to_have_attribute("aria-pressed", "true")
+    expect_lit(bar(page, "right"), "true")
 
 
-@THEMES
-def test_upright_a_tap_in_the_dock_inserts_a_block(editor, theme):
+def test_upright_a_tap_in_the_rail_inserts_a_block(editor):
     """I6"""
-    page = editor(text("a", 1), theme=theme, touch=True)
+    page = editor(text("a", 1), touch=True)
     expect_wide(page)
-    dock = page.locator(".dock")
-    assert inside(page, dock)
-    dock.get_by_label("Text", exact=True).tap()
+    rail = page.locator(".rail")
+    assert inside(page, rail)
+    rail.get_by_label("Einfügen", exact=True).tap()
+    page.get_by_role("menuitem", name="Tabelle", exact=True).tap()
     expect(page.locator(".block[data-id]")).to_have_count(2)
-    # So does a tool at the bar's far end, which scrolls to it.
-    last = dock.get_by_label("Doppelpfeil", exact=True)
-    expect(last).not_to_be_in_viewport()
-    last.tap()
+    # So does a tool of a group, by the group's list.
+    rail.get_by_label("Formen", exact=True).tap()
+    page.get_by_role("menuitem", name="Doppelpfeil", exact=True).tap()
     expect(page.locator(".block[data-id]")).to_have_count(3)
-    assert inside(page, dock)
 
 
-@THEMES
-def test_a_phone_lies_as_before(editor, theme):
+def test_a_phone_lies_as_before(editor):
     """I8"""
-    page = editor(text("a", 1), theme=theme)
+    page = editor(text("a", 1))
     # The panels a window starts with go by its width as the editor opens.
     page.set_viewport_size({"width": 600, "height": 900})
     page.reload()

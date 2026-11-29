@@ -10,8 +10,10 @@ import { Place, Turns } from "./format/place";
 import { RulingPanel } from "./format/ruling";
 import { SchoolPanels, useSchools } from "./format/schools";
 import { Symbols } from "./format/symbols";
-import { TablePanel } from "./format/table";
+import { TablePanel, type CellLooks } from "./format/table";
 import { TextPanel } from "./format/text";
+import { Pane } from "./format/pane";
+import type { Listing } from "./format/wordlist";
 
 export { adjustable, bounds, drawn, frameOf, has, hull, inked, mirrored, norm, outline, scaled, scaledGroup, sized, swung, unfit } from "../arrange";
 
@@ -72,6 +74,9 @@ type Props = {
   // Draws the pen on the chosen borders of the table being edited.
   // Absent unless one table that is not locked is picked alone.
   border?: (which: Border, pen: Pen) => void;
+  // Sets a cell format on the picked cells (or the open cell, or with none open every cell of the table), sets the
+  // font or size of every picked table for all its cells, and picks the open cell's whole row or column.
+  cellLook: CellLooks;
   // Starts or ends crop mode; absent unless one picture that is not locked is selected.
   crop?: () => void;
   // The sheet's Lernwörter, and the mode each picked Lineatur takes them in: none cuts it loose with its words.
@@ -79,8 +84,8 @@ type Props = {
   // Every Lineatur of the sheet: a picked one that a run-on Lineatur goes on from cuts off no word.
   lineaturen: RulingBlock[];
   list: (mode?: ListMode) => void;
-  // Shows the list of the Lernwörter in the panel.
-  toList: () => void;
+  // The field of the sheet's Lernwörter, in the panel of each block that shows them.
+  listing: Listing;
   cropping: boolean;
   // Turns what is selected by so many degrees: a group picked whole as one, a loose block about its own centre.
   spin: (by: number) => void;
@@ -106,7 +111,7 @@ type Props = {
   markEven: (on: boolean) => void;
 };
 
-export default function Format({ sel, style, bump, look, mendWord, traced, link, feed, paint, itemize, gap, every, part, place, rank, cell, reach, merge, unmerge, laid, full, cramped, held, onSize, sizeCells, evenCells, lines, cutting, border, crop, cropping, spin, mirror, alone, lock, setLock, from, setFrom, size: [W, H], doc, words, lineaturen, list, toList, owe, onHelp, onInsert, markEven }: Props) {
+export default function Format({ sel, style, bump, look, mendWord, traced, link, feed, paint, itemize, gap, every, part, place, rank, cell, reach, merge, unmerge, laid, full, cramped, held, onSize, sizeCells, evenCells, lines, cutting, border, cellLook, crop, cropping, spin, mirror, alone, lock, setLock, from, setFrom, size: [W, H], doc, words, lineaturen, list, listing, owe, onHelp, onInsert, markEven }: Props) {
   const schools = useSchools({ sel, style, place, H });
   const { mark } = sel[0];
   const number = (to?: string) => place(sel.map((b) => [b.id, { mark: to }]));
@@ -115,11 +120,14 @@ export default function Format({ sel, style, bump, look, mendWord, traced, link,
   return (
     <>
       <Notices sel={sel} doc={doc} full={full} cramped={cramped} held={held} W={W} H={H} paper={schools.paperHint} refused={schools.refusedType} />
-      <Place sel={sel} place={place} lock={lock} setLock={setLock} from={from} setFrom={setFrom} W={W} H={H} spin={spin} onSize={onSize} alone={alone} />
-      <TextPanel sel={sel} part={part} look={look} style={style} paint={paint} itemize={itemize} traced={traced} link={link} feed={feed} gap={gap} every={every} cell={cell} mendWord={mendWord} doc={doc} words={words} toList={toList} onInsert={onInsert} onHelp={onHelp} />
-      <RulingPanel sel={sel} style={style} place={place} words={words} lineaturen={lineaturen} list={list} toList={toList} part={part} look={look} mendWord={mendWord} doc={doc} traced={traced} W={W} H={H} />
-      <TablePanel sel={sel} style={style} part={part} look={look} mendWord={mendWord} doc={doc} words={words} cell={cell} reach={reach} rank={rank} merge={merge} unmerge={unmerge} laid={laid} sizeCells={sizeCells} evenCells={evenCells} lines={lines} cutting={cutting} border={border} traced={traced} gap={gap} every={every} />
-      <SchoolPanels {...schools} style={style} doc={doc} words={words} owe={owe} H={H} markEven={markEven} />
+      <Pane tab="Lage">
+        <Place sel={sel} place={place} lock={lock} setLock={setLock} from={from} setFrom={setFrom} W={W} H={H} spin={spin} onSize={onSize} alone={alone} />
+      </Pane>
+      <TextPanel sel={sel} part={part} look={look} style={style} paint={paint} itemize={itemize} traced={traced} link={link} feed={feed} gap={gap} every={every} cell={cell} mendWord={mendWord} doc={doc} words={words} listing={listing} onInsert={onInsert} onHelp={onHelp} />
+      <RulingPanel sel={sel} style={style} place={place} words={words} lineaturen={lineaturen} list={list} listing={listing} part={part} look={look} mendWord={mendWord} doc={doc} traced={traced} W={W} H={H} />
+      <TablePanel sel={sel} style={style} part={part} look={look} mendWord={mendWord} doc={doc} words={words} cell={cell} reach={reach} rank={rank} merge={merge} unmerge={unmerge} laid={laid} sizeCells={sizeCells} evenCells={evenCells} lines={lines} cutting={cutting} border={border} cellLook={cellLook} traced={traced} gap={gap} every={every} />
+      <Pane tab="Aufgaben">
+      <SchoolPanels {...schools} style={style} doc={doc} words={words} listing={listing} owe={owe} H={H} markEven={markEven} />
       {points && (
         <>
           <h2>Punkte</h2>
@@ -128,6 +136,8 @@ export default function Format({ sel, style, bump, look, mendWord, traced, link,
           </div>
         </>
       )}
+      </Pane>
+      <Pane tab="Aussehen">
       {sign && (
         <>
           <h2>Symbol</h2>
@@ -142,10 +152,16 @@ export default function Format({ sel, style, bump, look, mendWord, traced, link,
           </button>
         </>
       )}
-      <Turns sel={sel} alone={alone} spin={spin} mirror={mirror} />
-      <h2>Nummerierung</h2>
+      </Pane>
+      <Pane tab="Lage">
+        <Turns sel={sel} alone={alone} spin={spin} mirror={mirror} />
+      </Pane>
+      <Pane tab="Aussehen">
+      {/* A Rechnen block has two: this one stands before the block, the other before each of its tasks. */}
+      <h2>{sel.some((b) => b.type === "maths") ? "Nummer vor dem Block" : "Nummerierung"}</h2>
       <Numbering value={mark} onChange={number} symbol={() => number("2B50")} />
       {mark && !counts(mark) && <Symbols value={mark} onPick={number} />}
+      </Pane>
     </>
   );
 }

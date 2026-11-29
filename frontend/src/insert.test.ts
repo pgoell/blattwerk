@@ -33,6 +33,7 @@ describe("INSERTS", () => {
     expect(INSERTS.halbschriftlich(7)).toMatchObject({ type: "halbschriftlich", props: { count: 6, columns: 2, op: "+", max: 1000, digits: 3, einer: "any", zehner: "any", seed: 7 } });
     expect(INSERTS.zehnerfeld(7)).toMatchObject({ type: "zehnerfeld", props: { count: 4, columns: 2, field: "zwanzig", op: "+", task: "dots", max: 20, cross: "any", lines: true, colors: "color", manual: false, seed: 7 } });
     expect(INSERTS.stellenwertbild(7)).toMatchObject({ type: "stellenwertbild", props: { count: 4, columns: 2, max: 1000, task: "read", table: true, zero: false, bundle: false, seed: 7 } });
+    expect(INSERTS.stellenwerttafel(7)).toMatchObject({ type: "stellenwerttafel", props: { count: 4, columns: 2, max: 1000, task: "read", dots: 9, zero: false, seed: 7 } });
     expect(INSERTS.zahlzerlegung(7)).toMatchObject({ type: "zahlzerlegung", props: { count: 6, columns: 2, max: 1000, task: "split", seed: 7 } });
     expect(INSERTS.textaufgabe(7)).toMatchObject({ w: 180, h: 83, type: "textaufgabe", props: { count: 2, themes: ["sach"], ops: ["+"], steps: 1, max: 20, numbers: "whole", carry: "any", frage: true, rechnung: false, antwort: false, sketch: false, rows: "auto", manual: false, zeit: "both", seed: 7 } });
     expect(INSERTS.rechendreieck(7)).toMatchObject({ w: 180, h: 50, type: "rechendreieck", props: { seed: 7 } });
@@ -59,10 +60,11 @@ describe("INSERTS", () => {
     expect(INSERTS.shape("triangle")).toMatchObject({ w: 40, h: 40, props: { kind: "triangle", inside: true } });
   });
 
-  it("the Lernwörter-Liste: a row per word, at least one row", () => {
-    // Edge: no words still gives one row (row 11.5 mm, page 210 x 297, margin 15).
-    expect(INSERTS.wordList(0, [210, 297], 11.5)).toMatchObject({ w: 180, h: 11.5, type: "ruling", props: { kind: "l3", list: "fold", folds: 2 } });
-    expect(INSERTS.wordList(3, [210, 297], 11.5)).toMatchObject({ w: 180, h: 34.5 });
+  it("the Lernwörter: a row per word, five rows at least, and no more than the page holds", () => {
+    // Edge: no words still gives five rows (row 20 mm, page 210 x 297, margin 15).
+    expect(INSERTS.learn(0, [210, 297], 20)).toMatchObject({ w: 180, h: 100, type: "ruling", props: { kind: "l1", list: "copy" } });
+    expect(INSERTS.learn(7, [210, 297], 20)).toMatchObject({ w: 180, h: 140 });
+    expect(INSERTS.learn(40, [210, 297], 20)).toMatchObject({ w: 180, h: 260 });
   });
 });
 

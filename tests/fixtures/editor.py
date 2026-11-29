@@ -1,11 +1,11 @@
 """The browser, and an editor page on a sheet of the given blocks."""
 
-import json
 import os
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
 from ui import BROWSER, SETTLED, sheet, user
+from ui import seiten as show_pages
 
 WEBKIT = BROWSER == "webkit"
 # The headed lane, `mise run test:native`: a real window, where a list and a colour picker open.
@@ -68,6 +68,24 @@ READ_PICTURE = """(() => {
 })();"""
 
 
+class Out(set):
+    """The requests of a page that have not ended, by method and address."""
+
+    def add(self, request):
+        super().add(f"{request.method} {request.url}")
+
+    def discard(self, request):
+        super().discard(f"{request.method} {request.url}")
+
+
+def watch(page):
+    out = Out()
+    page.on("request", out.add)
+    page.on("requestfinished", out.discard)
+    page.on("requestfailed", out.discard)
+    return out
+
+
 @pytest.fixture(scope="session")
 def playwright():
     with sync_playwright() as p:
@@ -77,6 +95,17 @@ def playwright():
 @pytest.fixture(scope="session")
 def browser(playwright):
     browser = getattr(playwright, BROWSER).launch(headless=not NATIVE)
+    make = browser.new_context
+
+    def new_context(*args, tabs=False, **kwargs):
+        """A window of the suite. Its format panel shows all three tabs at once unless `tabs`
+        is asked for: the tests reach for a field of any tab right after a pick (pane.tsx)."""
+        context = make(*args, **kwargs)
+        if not tabs:
+            context.add_init_script("window.wholePanel = true")
+        return context
+
+    browser.new_context = new_context
     yield browser
     browser.close()
 
@@ -87,16 +116,26 @@ def editor(browser, server, playwright):
     contexts = []
 
     def start(
-        *blocks, client=None, more=(), pages=(), theme=None, touch=False, words=None, wait=1100
+        *blocks,
+        client=None,
+        more=(),
+        pages=(),
+        seiten=False,
+        touch=False,
+        words=None,
+        wait=1100,
+        tabs=False,
     ):
         """`more` holds the blocks of a second page. With `touch` the window takes fingers too,
         and with `touch="landscape"` the iPad lies on its side.
 
         `pages` holds the pages after the first, each a whole page: its blocks and, where it has
-        them, its own guides, grid and landscape. `theme` is the one picked on the account page:
-        "" opens the panel Seiten, none is Blattform, which starts with that panel shut. `words`
+        them, its own guides, grid and landscape. With `seiten` the panel of pages is open, which
+        starts shut. `words`
         are the sheet's Lernwörter. `wait` is the time in ms from a change to its save: a test
-        that counts on a change being unsaved for a while asks for a teacher's 2000.
+        that counts on a change being unsaved for a while asks for a teacher's 2000. With `tabs`
+        the format panel shows one of its three tabs, as a teacher has it; without, all three
+        stand one under the other, so that a test reaches any field right after a pick.
         """
         window = {"viewport": {"width": 1400, "height": 1000}, "has_touch": bool(touch)}
         if touch:
@@ -105,7 +144,7 @@ def editor(browser, server, playwright):
         if WEBKIT and touch:
             # In WebKit its sharp screen and its name too.
             window = {**playwright.devices["iPad Pro 11"], "viewport": window["viewport"]}
-        context = browser.new_context(**window)
+        context = browser.new_context(**window, tabs=tabs)
         contexts.append(context)
         # The tests save 1.1 s after a change; a teacher's page waits 2 s (saves.ts). Not less: a
         # test that waits for "Speichert …" looks at most 1 s apart, and must not look past it.
@@ -116,21 +155,29 @@ def editor(browser, server, playwright):
         if WEBKIT:
             context.add_init_script(READ_PICTURE)
         # The tour would open on the first visit and lie over the sheet.
-        context.add_init_script("localStorage.setItem('tour', '1')")
-        if theme is not None:
-            context.add_init_script(f"localStorage.setItem('theme', {json.dumps(theme)})")
+        context.add_init_script("window.toured = true")
         client = client or user()
         # The session cookie is Secure and this server speaks http, so it goes by hand.
         context.add_cookies(
             [{"name": "session", "value": client.cookies["session"], "url": server}]
         )
         page = context.new_page()
+        out = watch(page)
         rest = [*([more] if more else []), *pages]
         page.goto(f"{server}/blatt/{sheet(client, blocks, *rest, words=words)['id']}")
         # The editor listens for keys once the sheet has loaded.
         # The first load of a cold browser takes more than the 5 s of every other wait when the
         # machine has more workers than cores.
-        expect(page.locator('main.editor[data-ready="1"]')).to_be_visible(timeout=10000)
+        try:
+            expect(page.locator('main.editor[data-ready="1"]')).to_be_visible(timeout=10000)
+        except AssertionError as e:
+            # PR #1212: once in 11,000 tests the page stood at "Lädt" for the whole wait. Say
+            # which of its requests never ended, so the next time names the cause.
+            raise AssertionError(f"{e}\nrequests still out: {sorted(out) or 'none'}") from None
+        finally:
+            page.remove_listener("request", out.add)
+            page.remove_listener("requestfinished", out.discard)
+            page.remove_listener("requestfailed", out.discard)
         # A thumbnail draws blocks too, with no name.
         count = len(blocks) + len(more) + sum(len(p["blocks"]) for p in pages)
         expect(page.locator(".block[data-id]")).to_have_count(count)
@@ -143,6 +190,8 @@ def editor(browser, server, playwright):
         # The browser fixture is one browser for the run, and every context shares its clipboard.
         # A picture an earlier test left there would paste into this one (#182).
         page.evaluate("navigator.clipboard.writeText('')")
+        if seiten:
+            show_pages(page)
         return page
 
     yield start

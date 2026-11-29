@@ -34,8 +34,9 @@ export function useSelectionState(session: ReturnType<typeof useDocument>) {
   // Opens a text's field for a drag of the brush, from the latest render: the drag's listeners outlive the press.
   const openNow = useRef((_id: string, _el: Element) => {});
   const [editing, setEditing] = useState("");
-  // The stone of a Zahlenmauer opened by a double click: its block, wall and stone, the number as typed, and its box in the block.
-  const [stone, setStone] = useState<{ id: string; wall: number; at: number; text: string; box: number[] } | null>(null);
+  // The box of a maths block opened by a double click for a number of the teacher's own: its block, its place in the
+  // block as the view's `data-own` says, the number as typed, and its box in the block.
+  const [stone, setStone] = useState<{ id: string; cell: string[]; text: string; box: number[] } | null>(null);
   // Whether the last press was a finger's, and where the handles of the picked table's range stand.
   const [finger, setFinger] = useState(false);
   const [grips, setGrips] = useState<{ corner: string; x: number; y: number }[]>([]);
@@ -121,29 +122,21 @@ export function useSelectionState(session: ReturnType<typeof useDocument>) {
   // The right click's menu and where it stands: a thumbnail's with `thumb`, its page, else the one for blocks. With
   // `more` it is the bar's menu instead, of the commands the bar has no room for.
   const [menu, setMenu] = useState<{ x: number; y: number; thumb?: number; more?: boolean; cells?: boolean; cell?: number; rule?: { axis: Axis; i: number; n?: number } }>();
-  const [mathMenu, setMathMenu] = useState<{ x: number; y: number }>();
+  const [mathMenu, setMathMenu] = useState<{ x: number; y: number; up?: boolean }>();
   const [lens, setLens] = useState<{ x: number; y: number; up: boolean }>();
+  // Where the list of the grid and the guide lines stands while it is open.
+  const [raster, setRaster] = useState<{ x: number; y: number; up: boolean }>();
   const [tab, setTab] = useState(TABS[0]);
-  // A block picked on the list's tab shows its settings, as in PowerPoint (#429).
-  const idKey = ids.join();
+  // What is picked anew shows its settings: the right panel turns to "Auswahl".
+  const pickedNow = ids.join();
   useEffect(() => {
-    if (idKey) setTab((now) => (now === "Lernwörter" ? "Format" : now));
-  }, [idKey]);
-  // So does a click on a block that is picked already: the pick does not change then.
-  useEffect(() => {
-    if (tab !== "Lernwörter") return;
-    const down = (e: Event) => {
-      if (e.target instanceof Element && e.target.closest(".block") && sheet.current?.contains(e.target)) setTab("Format");
-    };
-    document.addEventListener("pointerdown", down, true);
-    return () => document.removeEventListener("pointerdown", down, true);
-  }, [tab]);
+    if (pickedNow) setTab(TABS[0]);
+  }, [pickedNow]);
   // Whether several blocks line up with the page, not with each other.
   const [onPage, setOnPage] = useState(false);
   const [pane, setPane] = useState(true);
-  // Blattform lays the editor out anew on a wide window: the left panel holds what can be inserted, and Start,
-  // Ansicht and Vorlagen in the bar pick what the panels show. `side` then means that Vorlagen is open. `opening`
-  // tells when the layout is that one and how the panel of pages and templates starts.
+  // A wide window lays the editor out anew: its left panel has two tabs, what can be inserted and the pages.
+  // `side` then means that the pages show. `opening` tells when the layout is that one and how the panel starts.
   const { leafy } = opening();
   const [side, setSide] = useState(() => opening().side);
   // Upright, at most one panel is open and both start shut. `side` and `pane` keep what the window on its side shows.
@@ -151,5 +144,5 @@ export function useSelectionState(session: ReturnType<typeof useDocument>) {
   const [drawer, setDrawer] = useState<"left" | "right">();
   // The finger on a drawer's swipe: where it came down, which drawer it may open or shut, and whether it has.
   const swipe = useRef<{ x: number; y: number; open?: "left" | "right"; shut?: "left" | "right"; decided?: boolean } | undefined>(undefined);
-    return Object.assign(session, { own, setOwn, at, setAt, chosen, setChosen, haul, setHaul, ids, setIds, targets, setTargets, rest, setRest, coat, setCoat, brush, setBrush, wet, openNow, editing, setEditing, stone, setStone, finger, setFinger, grips, setGrips, slot, setSlot, reach, setReach, cellDrag, brushing, brushed, laid, setLaid, caret, clicked, entire, words, setWords, wordsKept, nameWriting, field, part, setPart, inPanel, accent, stays, sheet, written, back, MOVES, act, multi, setMulti, menu, setMenu, mathMenu, setMathMenu, lens, setLens, tab, setTab, idKey, onPage, setOnPage, pane, setPane, leafy, side, setSide, drawers, drawer, setDrawer, swipe });
+    return Object.assign(session, { own, setOwn, at, setAt, chosen, setChosen, haul, setHaul, ids, setIds, targets, setTargets, rest, setRest, coat, setCoat, brush, setBrush, wet, openNow, editing, setEditing, stone, setStone, finger, setFinger, grips, setGrips, slot, setSlot, reach, setReach, cellDrag, brushing, brushed, laid, setLaid, caret, clicked, entire, words, setWords, wordsKept, nameWriting, field, part, setPart, inPanel, accent, stays, sheet, written, back, MOVES, act, multi, setMulti, menu, setMenu, mathMenu, setMathMenu, lens, setLens, raster, setRaster, tab, setTab, onPage, setOnPage, pane, setPane, leafy, side, setSide, drawers, drawer, setDrawer, swipe });
 }

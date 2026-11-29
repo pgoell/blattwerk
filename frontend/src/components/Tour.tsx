@@ -8,112 +8,56 @@ type Step = {
   title: string;
   // One text, or one for a mouse and one for a finger.
   text: string | [string, string];
+  // The text on the tablet held upright, where the tools are groups in a rail and the Format panel comes from below.
+  rail?: string;
   // The element the ring goes round.
   find?: string;
-  // The panel the step needs open: a tab of the right one, or Vorlagen for the left one.
+  // The tab of the right panel that the step needs open.
   tab?: string;
   // True once the step's task is done, from the editor now and as the step began; the tour then moves on by itself.
   done?: (now: Seen, start: Seen) => boolean;
 };
 
+// Five steps, each on what a first sheet needs: a text, its place, a maths block, the panel and the download.
 const STEPS: Step[] = [
   {
     title: "Willkommen bei Blattomat",
-    text: "Dieser Rundgang zeigt dir in zwei Minuten, wie ein Blatt entsteht. Du probierst jeden Schritt gleich selbst aus.",
-  },
-  {
-    title: "Ein Textfeld einfügen",
-    text: ["Klicke auf Text. Ein Textfeld landet auf dem Blatt.", "Tippe auf Text. Ein Textfeld landet auf dem Blatt."],
+    text: [
+      "In fünf Schritten entsteht dein erstes Blatt. Klicke auf Text: Ein Textfeld landet auf dem Blatt.",
+      "In fünf Schritten entsteht dein erstes Blatt. Tippe auf Text: Ein Textfeld landet auf dem Blatt.",
+    ],
+    rail: "In fünf Schritten entsteht dein erstes Blatt. Tippe links auf Einfügen und dann in der Liste auf Text: Ein Textfeld landet auf dem Blatt.",
     find: "[data-tour=text]",
     done: (now, start) => now.blocks > start.blocks,
   },
   {
-    title: "Schreiben",
+    title: "Schreiben und verschieben",
     text: [
-      "Schreib ein paar Wörter und klicke dann neben das Feld. Ein Doppelklick auf das Feld öffnet es wieder.",
-      "Schreib ein paar Wörter und tippe dann neben das Feld. Ein zweiter Tipp auf das ausgewählte Feld öffnet es wieder.",
+      "Schreib ein paar Wörter und klicke dann neben das Feld. Danach ziehst du es an seine Stelle; die Punkte an Ecken und Kanten ändern die Größe.",
+      "Schreib ein paar Wörter und tippe dann neben das Feld. Danach ziehst du es an seine Stelle; die Punkte an Ecken und Kanten ändern die Größe.",
     ],
     find: ".block.sel",
     done: (now, start) => start.editing && !now.editing,
   },
   {
-    title: "Bewegen und Größe ändern",
-    text: [
-      "Klicke das Feld an und zieh es an eine andere Stelle. Die Punkte an Ecken und Kanten ändern die Größe, grüne Linien zeigen, wo das Feld einrastet.",
-      "Tippe das Feld an und zieh es an eine andere Stelle. Die Punkte an Ecken und Kanten ändern die Größe, grüne Linien zeigen, wo das Feld einrastet.",
-    ],
-    find: ".block.sel",
-    done: (now, start) => !now.editing && now.doc !== start.doc,
-  },
-  {
-    title: "Format",
-    text: "Hier steht alles zu dem, was ausgewählt ist: Schrift, Größe, Farbe, Nummerierung. Der Knopf oben rechts blendet die Leiste ein und aus.",
-    find: ".panel",
-    tab: "Format",
-  },
-  {
     title: "Rechenaufgaben",
     text: ["Klicke auf Rechnen. Zwölf Plusaufgaben landen auf dem Blatt.", "Tippe auf Rechnen. Zwölf Plusaufgaben landen auf dem Blatt."],
+    rail: "Tippe links auf Mathe und dann auf Rechnen. Zwölf Plusaufgaben landen auf dem Blatt.",
     find: "[data-tour=maths]",
     done: (now, start) => now.blocks > start.blocks,
   },
   {
-    title: "Aufgaben einstellen",
-    text: "Im Format legst du Rechenart, Zahlenraum, die Ziffern jeder Stelle und den Übertrag fest. Probier es aus: „Neu würfeln“ bringt neue Zahlen in denselben Grenzen.",
+    title: "Auswahl und Blatt",
+    text: "Unter Auswahl steht alles zu dem, was ausgewählt ist: hier Rechenart, Zahlenraum und „Neu würfeln“. Der Reiter Blatt daneben gilt für das ganze Blatt: Hoch oder Quer, Seitenzahlen, ein Hintergrund.",
+    rail: "Unter Auswahl steht alles zu dem, was ausgewählt ist: hier Rechenart, Zahlenraum und „Neu würfeln“. Die Leiste kommt von unten, sobald du etwas antippst, und „Fertig“ schließt sie. Der Reiter Blatt daneben gilt für das ganze Blatt.",
     find: ".panel",
-    tab: "Format",
-  },
-  {
-    title: "Mehrere Felder auswählen",
-    text: [
-      "Halte die Umschalttaste und klicke beide Felder an, oder zieh neben dem Blatt beginnend einen Rahmen um sie. Strg+A wählt alle.",
-      "Halte ein Feld gedrückt, bis es ausgewählt ist, und tippe dann das zweite an. Der Knopf Mehrere macht dasselbe.",
-    ],
-    find: "[data-tour=multi]",
-    done: (now) => now.sel > 1,
-  },
-  {
-    title: "Ausrichten, kopieren, löschen",
-    text: "Zu mehreren Feldern zeigt das Format Ausrichten und Verteilen. Kopieren, Duplizieren, Löschen und Gruppieren stehen oben in der Leiste oder dort unter „Mehr“: gruppierte Felder bleiben beisammen.",
-    find: ".panel",
-    tab: "Format",
-  },
-  {
-    title: "Rückgängig",
-    text: "Etwas ist verrutscht? Rückgängig nimmt Schritt für Schritt alles zurück.",
-    find: "[data-tour=undo]",
-  },
-  {
-    title: "Ansicht",
-    text: ["Klicke auf den Reiter Ansicht.", "Tippe auf den Reiter Ansicht."],
-    find: "[data-tour=Ansicht]",
-    done: (now) => now.tab === "Ansicht",
-  },
-  {
-    title: "Zoom, Raster und Hilfslinien",
-    text: [
-      "Hier legst du ein Raster aufs Blatt und setzt eigene Hilfslinien. Die Lupen zoomen das Blatt, das Auge oben zeigt die Ergebnisse der Rechenaufgaben. Fehlt der Leiste der Platz, steht beides unter „Mehr“.",
-      "Hier legst du ein Raster aufs Blatt und setzt eigene Hilfslinien. Das Auge, oben in der Leiste oder dort unter „Mehr“, zeigt die Ergebnisse der Rechenaufgaben. Mit zwei Fingern zoomst du das Blatt.",
-    ],
-    find: ".panel",
-    tab: "Ansicht",
-  },
-  {
-    title: "Seiten und Vorlagen",
-    text: "Links stehen die Seiten des Blatts und die Vorlagen. Eine Vorlage ersetzt das Blatt durch einen fertigen Anfang, etwa für eine Klassenarbeit. Jedes deiner Blätter kannst du hier als eigene Vorlage speichern. Eine Seite verschiebst du, indem du ihre Vorschau ziehst.",
-    find: ".left",
-    tab: "Vorlagen",
+    tab: "Auswahl",
   },
   {
     title: "Drucken",
-    text: "„PDF“ lädt das Blatt zum Drucken, „Lösungen“ dasselbe Blatt mit den Ergebnissen. „Varianten drucken“ macht mehrere Fassungen, damit der Nachbar nicht abschreibt. Speichern musst du nie: Das Blatt sichert sich von selbst.",
+    // Where the bar has folded the tour's button away, it lies under "Mehr".
+    text: "„Herunterladen“ lädt das Blatt als PDF zum Drucken. Der Pfeil daneben öffnet ein Fenster für alles Weitere: das Blatt mit Lösungen, als Word oder PowerPoint, oder in mehreren Varianten, damit der Nachbar nicht abschreibt. Speichern musst du nie: Das Blatt sichert sich von selbst. Den Rundgang findest du jederzeit wieder, hinter dem Fragezeichen oben in der Leiste oder dort unter „Mehr“.",
     find: "[data-tour=pdf]",
-  },
-  {
-    title: "Das war's",
-    // Where the bar has folded the button away, the editor puts this mark on "Mehr".
-    text: "Den Rundgang findest du jederzeit hinter dem Fragezeichen, oben in der Leiste oder dort unter „Mehr“. Viel Freude mit deinem ersten Blatt!",
-    find: "[data-tour=help]",
   },
 ];
 
@@ -172,12 +116,12 @@ export default function Tour({ seen, show, close }: { seen: Seen; show: (tab: st
           Schritt {n + 1} von {STEPS.length}
         </small>
         <h2>{step.title}</h2>
-        <p>{typeof step.text === "string" ? step.text : step.text[+finger]}</p>
+        <p>{(document.querySelector(".rail") && step.rail) || (typeof step.text === "string" ? step.text : step.text[+finger])}</p>
         <div>
           <button onClick={close}>Beenden</button>
           {n > 0 && <button onClick={() => go(n - 1)}>Zurück</button>}
           <button className="primary" onClick={() => go(n + 1)}>
-            {n === 0 ? "Los geht's" : n === STEPS.length - 1 ? "Fertig" : "Weiter"}
+            {n === STEPS.length - 1 ? "Fertig" : "Weiter"}
           </button>
         </div>
       </section>

@@ -5,8 +5,6 @@ props, not what it draws or what its panel offers.
 """
 
 from playwright.sync_api import expect
-from test_templates_panel import apply as apply_template
-from test_templates_panel import open_panel
 from ui import (
     TEXT,
     angle,
@@ -23,6 +21,7 @@ from ui import (
     thumb,
     user,
 )
+from ui_new import from_template
 
 KETTE = {
     "count": 4,
@@ -117,7 +116,7 @@ def test_locked_it_stays_put_by_drag_and_arrows_and_unlocked_it_moves(editor):
     expect(page.locator(".block.sel")).to_have_count(1)
     assert stored(client, page)["k"]["x"] == before["x"]
     assert stored(client, page)["k"]["y"] == before["y"]
-    page.get_by_label("Entsperren", exact=True).click()
+    page.get_by_role("switch", name="Gesperrt", exact=True).click()
     page.keyboard.press("ArrowDown")
     expect(page.locator(".block.sel")).to_have_count(1)
     assert stored(client, page)["k"]["y"] == before["y"] + 1
@@ -244,13 +243,11 @@ def test_a_chain_on_page_2_keeps_its_props_through_a_save_and_a_reload(editor):
 def test_a_chain_moved_to_page_2_keeps_its_props(editor):
     """A: block actions: a chain cut on page 1 and pasted on page 2 keeps type and props there."""
     client = user()
-    # theme="" opens the panel Seiten, which holds the page thumbnails.
     page = editor(
         chain(),
         text(),
         pages=[{"blocks": [box("u", "text", TEXT, z=1)]}],
         client=client,
-        theme="",
         touch=True,
     )
     drawer(page, "left")
@@ -275,8 +272,7 @@ def test_a_template_with_a_chain_gives_a_sheet_with_the_same_chain(editor):
     made = client.post("/api/templates", json={"name": "Ketten", "doc": body})
     assert made.status_code == 200, made.text
     page = editor(box("a", "text", TEXT), client=client)
-    open_panel(page)
-    apply_template(page, "Ketten")
+    from_template(page, "Ketten")
     expect(page.locator(".zahlenkette").first).to_be_visible()
     chains = [b for b in doc(page, client)["pages"][0]["blocks"] if b["type"] == "zahlenkette"]
     assert [b["props"] for b in chains] == [KETTE]

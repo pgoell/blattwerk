@@ -49,7 +49,8 @@ def test_einfuegen_pastes_what_ctrl_c_copied_in_the_window(folder, server):
         ok("click", "Passwort")
         ok("type", PASSWORD)
         ok("key", "Enter")
-        said = ok("click", "Neues Blatt")
+        ok("click", "Neues Blatt")
+        said = ok("click", "Leeres Blatt")
         found = re.search(r"The page is /blatt/(\w+)", said)
         assert found, said
         sheet_id = found.group(1)
@@ -189,7 +190,7 @@ def test_pdf_in_a_clash_says_it_waits_and_the_choice_saves_the_file(editor, fold
     with pytest.raises(tool.Refused, match="waits for a choice"):
         tool.pdf(page)
     with pytest.raises(tool.Refused, match="waits for a choice"):
-        tool.pdf(page, "Lösungen")
+        tool.pdf(page, "Weitere Formate und Optionen")
     assert time.monotonic() - started < 10
     path = Path(tool.pdf(page, "Mit dieser überschreiben"))
     assert path.parent == folder and path.read_bytes().startswith(b"%PDF")

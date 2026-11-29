@@ -57,7 +57,7 @@ def test_a_middle_page_stays_whole_when_the_panel_hides_and_shows(editor):
     window(page, 1280, 1024)
     open_in_use(page, 1)
     expect_whole_in_view(page, 1)
-    panel = page.get_by_label("Format und Ansicht", exact=True).first
+    panel = page.get_by_label("Auswahl und Blatt", exact=True).first
     shut = page.locator(".desk").evaluate("el => el.clientWidth")
     panel.click()
     page.wait_for_function(
@@ -127,7 +127,7 @@ def test_the_page_keys_on_a_thumbnail_page_the_strip_not_the_desk(editor):
     page = editor(
         box("a", "text", TEXT),
         pages=[{"blocks": [box(f"p{n}", "text", TEXT)]} for n in range(14)],
-        theme="",
+        seiten=True,
     )
     window(page, 1280, 700)
     thumb(page, 0).click()

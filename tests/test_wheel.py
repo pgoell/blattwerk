@@ -10,15 +10,15 @@ from ui import TEXT, at, box, centre, pick
 WINDOW = "[innerWidth, innerHeight, devicePixelRatio, visualViewport.scale]"
 PAPER = '.pages [data-thumb="0"] .paper'
 THUMB = f"(w) => Math.abs(document.querySelector('{PAPER}').getBoundingClientRect().width - w) < 1"
-# Where the wheel turns beside the desk and the thumbnails: the panel Seiten below them, the
-# format panel, and the bar.
-BESIDE = {"seiten": ".left .foot", "format": ".panel", "bar": "header .top"}
+# Where the wheel turns beside the desk and the thumbnails: the tabs of the panel Seiten above
+# them, the format panel, and the bar.
+BESIDE = {"seiten": ".left .tabs", "format": ".panel", "bar": "header .top"}
 
 
 def opened(editor, pages=1):
     """The editor with the panel Seiten open, its block selected, and the wheel watched."""
     rest = [{"blocks": []} for _ in range(pages - 1)]
-    page = editor(box("a", "text", TEXT), pages=rest, theme="")
+    page = editor(box("a", "text", TEXT), pages=rest, seiten=True)
     pick(page, "a")
     page.evaluate(WATCH)
     return page

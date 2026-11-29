@@ -10,7 +10,7 @@ from playwright.sync_api import expect
 from test_lock import FRAMES
 from test_painter import held
 from test_zoom import wheel
-from ui import FIELD, RECT, TABLE, TEXT, at, box, caret, pick, user
+from ui import FIELD, RECT, TABLE, TEXT, at, box, caret, knob, pick, user
 
 WORDS = "eins zwei drei vier fünf sechs sieben acht neun zehn"
 WORDY = {**TEXT, "text": WORDS}
@@ -34,7 +34,11 @@ GAPPED = {**TEXT, "rich": [{"runs": [{"text": "Hallo", "gap": True}]}], "gapWidt
 
 
 def panel(page, label):
-    return page.locator(".panel").get_by_role("button", name=label, exact=True)
+    return (
+        page.locator(".panel")
+        .get_by_role("button", name=label, exact=True)
+        .or_(knob(page.locator(".panel"), label))
+    )
 
 
 def gapped(rich):
@@ -67,9 +71,9 @@ def test_lucke_on_a_gap_turns_it_back_into_text(editor):
     page = editor(box("a", "text", TEXT), client=client)
     pick(page, "a")
     step(page, lambda: panel(page, "Lücke").click())
-    expect(panel(page, "Lücke")).to_have_attribute("aria-pressed", "true")
+    expect(panel(page, "Lücke")).to_have_attribute("aria-checked", "true")
     step(page, lambda: panel(page, "Lücke").click())
-    expect(panel(page, "Lücke")).to_have_attribute("aria-pressed", "false")
+    expect(panel(page, "Lücke")).to_have_attribute("aria-checked", "false")
     assert "rich" not in held(page, client)["a"]
 
 
@@ -90,19 +94,22 @@ def test_ctrl_l_makes_no_gap_in_a_block_or_in_an_open_text(editor):
 
 
 def test_lucken_gleich_breit_stores_a_width_that_the_field_changes_and_off_removes_it(editor):
-    """A3: the width is stored at 30 mm with no gap drawn; a number changes it; off removes it."""
+    """A3: the switch stands there once the text has a gap and stores the width of the widest
+    one; a number changes it; off removes it."""
     client = user()
     page = editor(box("a", "text", TEXT), client=client)
     pick(page, "a")
+    expect(panel(page, "Lücken gleich breit")).to_have_count(0)
+    panel(page, "Lücke").click()
     panel(page, "Lücken gleich breit").click()
-    expect(panel(page, "Lücken gleich breit")).to_have_attribute("aria-pressed", "true")
-    assert held(page, client)["a"]["gapWidth"] == 30
+    expect(panel(page, "Lücken gleich breit")).to_have_attribute("aria-checked", "true")
+    assert held(page, client)["a"]["gapWidth"] >= 5
     width = page.locator(".panel").get_by_label("Breite der Lücken", exact=True)
     width.fill("12")
     width.press("Enter")
     assert held(page, client)["a"]["gapWidth"] == 12
     panel(page, "Lücken gleich breit").click()
-    expect(panel(page, "Lücken gleich breit")).to_have_attribute("aria-pressed", "false")
+    expect(panel(page, "Lücken gleich breit")).to_have_attribute("aria-checked", "false")
     assert "gapWidth" not in held(page, client)["a"]
 
 
@@ -257,9 +264,9 @@ def test_the_lucke_button_shows_pressed_in_a_gap_and_keeps_the_field_focused(edi
     # At the very start a gap is no mark of the caret; one step in, the caret is inside it.
     page.keyboard.press("Home")
     page.keyboard.press("ArrowRight")
-    expect(panel(page, "Lücke")).to_have_attribute("aria-pressed", "true")
+    expect(panel(page, "Lücke")).to_have_attribute("aria-checked", "true")
     panel(page, "Lücke").click()
-    expect(panel(page, "Lücke")).to_have_attribute("aria-pressed", "false")
+    expect(panel(page, "Lücke")).to_have_attribute("aria-checked", "false")
     expect(page.locator(FIELD)).to_be_focused()
     page.keyboard.type("x")
     expect(page.locator(FIELD)).to_have_text("Hxallo")

@@ -45,7 +45,7 @@ def test_fit_takes_the_page_in_use(editor):
         {"blocks": [box("b", "text", TEXT)], "landscape": True},
         {"blocks": [box("c", "text", TEXT)]},
     ]
-    page = editor(box("a", "text", TEXT), pages=rest, theme="")
+    page = editor(box("a", "text", TEXT), pages=rest, seiten=True)
     for n, (w, h) in ((1, (297, 210)), (2, (210, 297)), (0, (210, 297))):
         thumb(page, n).click()
         expect_in_use(page, n)
@@ -85,7 +85,7 @@ def test_the_buttons_step_cleanly_where_the_scrollbar_comes_and_goes(browser, pl
         browser = playwright.chromium.launch(ignore_default_args=["--hide-scrollbars"])
     context = browser.new_context(viewport={"width": 1700, "height": 900})
     try:
-        context.add_init_script("localStorage.setItem('tour', '1')")
+        context.add_init_script("window.toured = true")
         client = user()
         cookie = {"name": "session", "value": client.cookies["session"], "url": server}
         context.add_cookies([cookie])

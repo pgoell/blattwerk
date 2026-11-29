@@ -1,6 +1,7 @@
 // The bar: the title, the commands that fit, and the clash.
-import { CircleHelp, ClipboardPaste, Copy, CopyPlus, Ellipsis, Eye, Group, FileCheck, FileDown, Layers, MessageSquare, Paintbrush, PanelLeft, PanelRight, Redo2, Scissors, Trash2, Undo2, Ungroup } from "lucide-react";
+import { CircleHelp, ClipboardPaste, Copy, CopyPlus, ChevronDown, Ellipsis, Eye, FileDown, MessageSquare, Paintbrush, PanelLeft, PanelRight, Redo2, Scissors, Trash2, Undo2, Ungroup } from "lucide-react";
 import Feedback from "../../components/Feedback";
+import { Switch } from "../../components/Switch";
 import Variants from "../../components/Variants";
 import { fresh } from "../../history";
 import { newer } from "../../saves";
@@ -29,15 +30,14 @@ export default function EditorBar({ s: session }: { s: ReturnType<typeof useTool
   const fromPress = session.fromPress;
   const hist = session.hist;
   const inBar = session.inBar;
-  const join = session.join;
-  const joinable = session.joinable;
   const leaf = session.leaf;
   const left = session.left;
   const letters = session.letters;
-  const lockIt = session.lockIt;
-  const locked = session.locked;
   const menu = session.menu;
-  const mode = session.mode;
+  const format = session.format;
+  const setFormat = session.setFormat;
+  const keyed = session.keyed;
+  const setKeyed = session.setKeyed;
   const more = session.more;
   const newerSheet = session.newerSheet;
   const openVariants = session.openVariants;
@@ -60,10 +60,7 @@ export default function EditorBar({ s: session }: { s: ReturnType<typeof useTool
   const setFromPress = session.setFromPress;
   const setLetters = session.setLetters;
   const setMenu = session.setMenu;
-  const setPane = session.setPane;
-  const setSide = session.setSide;
   const setSolved = session.setSolved;
-  const setTab = session.setTab;
   const setTitle = session.setTitle;
   const setTour = session.setTour;
   const setVariants = session.setVariants;
@@ -71,8 +68,6 @@ export default function EditorBar({ s: session }: { s: ReturnType<typeof useTool
   const showRight = session.showRight;
   const solved = session.solved;
   const source = session.source;
-  const split = session.split;
-  const splittable = session.splittable;
   const title = session.title;
   const tour = session.tour;
   const undo = session.undo;
@@ -85,28 +80,10 @@ export default function EditorBar({ s: session }: { s: ReturnType<typeof useTool
       <header>
         {/* Blank.tsx draws this bar's boxes, and the panel's below, for a phone that loads: a change here goes there too. */}
         <div className="top" ref={bar} onPointerOver={holdName}>
-          {leaf ? (
-            <span className="modes" role="tablist">
-              {["Start", "Ansicht", "Vorlagen"].map((m) => (
-                <button
-                  key={m}
-                  role="tab"
-                  data-tour={m}
-                  aria-selected={mode === m}
-                  onClick={() => {
-                    setSide(m === "Vorlagen");
-                    setTab(m === "Ansicht" ? "Ansicht" : "Format");
-                    if (m === "Ansicht") setPane(true);
-                  }}
-                >
-                  {m}
-                </button>
-              ))}
-            </span>
-          ) : (
+          {!leaf && (
             <>
               {brand}
-              <Tool icon={PanelLeft} label="Seiten und Vorlagen" className={`pin${left ? " on" : ""}`} aria-pressed={left} onClick={() => showLeft(!left)} />
+              <Tool icon={PanelLeft} label="Seiten" className={`pin${left ? " on" : ""}`} aria-pressed={left} onClick={() => showLeft(!left)} />
             </>
           )}
           <input
@@ -164,19 +141,15 @@ export default function EditorBar({ s: session }: { s: ReturnType<typeof useTool
           )}
           {inBar("Duplizieren") && <Tool icon={CopyPlus} label="Duplizieren" disabled={!sel.length} onClick={() => put(sel)} />}
           {inBar("Löschen") && <Tool icon={Trash2} label="Löschen" disabled={!free.length} onClick={remove} />}
-          {inBar(lockIt.label) && <Tool icon={lockIt.icon!} label={lockIt.label} disabled={!sel.length} className={locked ? "on" : ""} onClick={lockIt.run} />}
-          {inBar("Gruppieren") && <Tool icon={Group} label="Gruppieren" disabled={!joinable} onClick={join} />}
-          {inBar("Gruppierung aufheben") && <Tool icon={Ungroup} label="Gruppierung aufheben" disabled={!splittable} onClick={split} />}
           {/* With none of them left in the bar, the divider before them is enough. */}
           {fits !== 0 && <i className="sep" />}
-          {inBar("Lösungen zeigen") && <Tool icon={Eye} label="Lösungen zeigen" className={solved ? "on" : ""} aria-pressed={solved} onClick={() => setSolved(!solved)} />}
           {!leaf && inBar("Kleiner") && zoomer}
-          <Tool icon={PanelRight} label="Format und Ansicht" className={`pin${right ? " on" : ""}`} aria-pressed={right} onClick={() => showRight(!right)} />
+          {!leaf && inBar("Raster und Hilfslinien") && session.rasterKnob}
+          <Tool icon={PanelRight} label="Auswahl und Blatt" className={`pin${right ? " on" : ""}`} aria-pressed={right} onClick={() => showRight(!right)} />
           {inBar("Rundgang") && <Tool icon={CircleHelp} label="Rundgang" data-tour="help" onClick={() => setTour(true)} />}
           <Feedback className="ib" aria-label="Feedback" opener={inBar("Feedback") ? undefined : feedback}>
             <MessageSquare size={16} aria-hidden />
           </Feedback>
-          {inBar("Varianten drucken") && <Tool icon={Layers} label="Varianten drucken" onClick={(e) => openVariants(e.currentTarget)} />}
           {more.length > 0 && (
             <Tool
               icon={Ellipsis}
@@ -184,27 +157,39 @@ export default function EditorBar({ s: session }: { s: ReturnType<typeof useTool
               className="more"
               aria-haspopup="menu"
               aria-expanded={!!menu?.more}
-              // The tour's last step is about its own button, which lies in here when the bar has folded it.
-              data-tour={inBar("Rundgang") ? undefined : "help"}
               onClick={(e) => {
                 const box = e.currentTarget.getBoundingClientRect();
                 setMenu({ x: box.left, y: box.bottom + 4, more: true });
               }}
             />
           )}
+          {/* Shows the answers on the sheet. What is downloaded has them only when its window says so. */}
+          <Switch
+            label={
+              <>
+                <Eye size={15} aria-hidden />
+                <span className="words">Lösungen zeigen</span>
+              </>
+            }
+            name="Lösungen zeigen"
+            className="key"
+            on={solved}
+            onChange={setSolved}
+          />
+          {/* The plain PDF at once; the arrow opens the window for the other files, the variants and the answers. */}
           <span className="pdf" data-tour="pdf">
-            <button onClick={() => pdf(true)}>
-              <FileCheck size={14} aria-hidden />
-              Lösungen
-            </button>
-            <button className="primary" onClick={() => pdf(false)}>
+            <button className="primary" aria-label="Herunterladen" title="Als PDF herunterladen" onClick={() => pdf(false)}>
               <FileDown size={14} aria-hidden />
-              PDF
+              <span className="words">Herunterladen</span>
+            </button>
+            <button className="primary" aria-label="Weitere Formate und Optionen" title="Weitere Formate und Optionen" aria-haspopup="dialog" onClick={(e) => openVariants(e.currentTarget)}>
+              <ChevronDown size={14} aria-hidden />
             </button>
           </span>
           {variants && (
             <Variants
               id={file.id}
+              title={title}
               doc={hist.doc}
               count={count}
               setCount={setCount}
@@ -213,7 +198,11 @@ export default function EditorBar({ s: session }: { s: ReturnType<typeof useTool
               opener={variantsDoor}
               onClose={() => { setVariants(false); setFromPress(undefined); }}
               clash={!!saver?.clash}
-              newer={(key) => newerSheet({ count, letters, print: key, newer: true })}
+              format={format}
+              setFormat={setFormat}
+              solved={keyed}
+              setSolved={setKeyed}
+              newer={(key) => newerSheet({ count, letters, format, solved: key, print: key, newer: true })}
               print={fromPress?.print}
               fresh={fromPress?.newer}
             />

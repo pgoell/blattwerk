@@ -204,9 +204,9 @@ def test_d5_the_zoom_has_no_100_percent():
     )
 
 
-def test_d6_the_tour_opens_once_per_device():
+def test_d6_the_tour_opens_once_per_account():
     how = section("## How the editor works")
-    assert "opens the first time the editor opens on a device" in how
+    assert "opens the first time the editor opens for an account" in how
     assert "click `Rundgang` in the bar" in how
 
 
@@ -343,7 +343,7 @@ def test_564_thumbnails_are_under_vorlagen_and_the_badge_opens_nothing():
     # "Seite 2 von 3" opened nothing. Start has no thumbnails. The badge is a label.
     how = section("## How the editor works")
     bullet = next(line for line in how.splitlines() if line.startswith("- The page thumbnails"))
-    assert "tab `Vorlagen`" in bullet
+    assert "tab `Seiten`" in bullet
     assert "heading `Seiten`" in bullet
     assert "has no thumbnails" in bullet
     assert "`key Control+ArrowDown`" in bullet
@@ -352,9 +352,9 @@ def test_564_thumbnails_are_under_vorlagen_and_the_badge_opens_nothing():
     assert "`key Control+Shift+ArrowUp`" in bullet
     assert "badge `Seite 2 von 3`" in bullet
     assert "a click on it opens nothing" in bullet
-    assert "`Seiten und Vorlagen`" in bullet
+    assert "the button `Seiten` in the bar" in bullet
     source = frontend()
-    for label in ("Vorlagen", "Seiten"):
+    for label in ("Einfügen", "Seiten"):
         assert on_screen(label, source), label
     stage = (REPO / "frontend/src/pages/editor/Stage.tsx").read_text()
     badge = re.search(r'<div className="dock at">.*?</div>', stage, re.S)
@@ -372,7 +372,7 @@ def test_564_a_double_click_opens_a_zahlenmauer_stone_on_the_sheet():
     assert "small wall in the right panel" in bullet
     # F2 opens a text, a cell or a Lineatur. It does not open a stone.
     assert "F2" not in bullet.split("Zahlenmauer", 1)[1]
-    assert 'label: "Zahlenmauer"' in (REPO / "frontend/src/pages/editor/useTools.tsx").read_text()
+    assert 'label: "Zahlenmauer"' in (REPO / "frontend/src/pages/editor/library.ts").read_text()
 
 
 def test_564_a_table_has_no_drehung_and_stays_level():

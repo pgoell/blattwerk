@@ -5,8 +5,6 @@ draws or what its panel offers.
 """
 
 from playwright.sync_api import expect
-from test_templates_panel import apply as apply_template
-from test_templates_panel import open_panel
 from ui import (
     TEXT,
     angle,
@@ -23,6 +21,7 @@ from ui import (
     thumb,
     user,
 )
+from ui_new import from_template
 
 RT = {
     "count": 2,
@@ -119,7 +118,7 @@ def test_locked_it_stays_put_by_drag_and_arrows_and_unlocked_it_moves(editor):
     expect(page.locator(".block.sel")).to_have_count(1)
     assert stored(client, page)["k"]["x"] == before["x"]
     assert stored(client, page)["k"]["y"] == before["y"]
-    page.get_by_label("Entsperren", exact=True).click()
+    page.get_by_role("switch", name="Gesperrt", exact=True).click()
     page.keyboard.press("ArrowDown")
     expect(page.locator(".block.sel")).to_have_count(1)
     assert stored(client, page)["k"]["y"] == before["y"] + 1
@@ -242,13 +241,11 @@ def test_a_rechentabelle_on_page_2_keeps_its_props_through_a_save_and_a_reload(e
 def test_a_rechentabelle_moved_to_page_2_keeps_its_props(editor):
     """Block actions: a Rechentabelle cut on page 1 and pasted on page 2 keeps type and props there."""
     client = user()
-    # theme="" opens the panel Seiten, which holds the page thumbnails.
     page = editor(
         fields(),
         text(),
         pages=[{"blocks": [box("u", "text", TEXT, z=1)]}],
         client=client,
-        theme="",
         touch=True,
     )
     drawer(page, "left")
@@ -273,8 +270,7 @@ def test_a_template_with_a_rechentabelle_gives_a_sheet_with_the_same_rechentabel
     made = client.post("/api/templates", json={"name": "Rechentabellen", "doc": body})
     assert made.status_code == 200, made.text
     page = editor(box("a", "text", TEXT), client=client)
-    open_panel(page)
-    apply_template(page, "Rechentabellen")
+    from_template(page, "Rechentabellen")
     expect(page.locator(".rechentabelle").first).to_be_visible()
     found = tabellen(client, page)
     assert [b["props"] for b in found] == [RT]

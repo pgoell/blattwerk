@@ -110,14 +110,14 @@ export function Place({
   return (
       <div className="geo">
         <h2>Position und Größe in mm</h2>
-        <label>
+        {/* The whole width: half of it cuts "Ecke oben links" short. */}
+        <label className="wide">
           von
           <select aria-label="von" value={from} onChange={(e) => setFrom(e.target.value as "corner" | "centre")}>
             <option value="corner">Ecke oben links</option>
             <option value="centre">Mitte</option>
           </select>
         </label>
-        <span />
         {/* In Mitte the place counts from the page's centre: a block at 15 mm shows -90 in a page 210 mm wide. */}
         <Num label="X" units value={shownAt("x", whole ? box.x : shared((b) => b.x))} disabled={fixed} onCommit={(n) => move("x", n + offset("x"))} />
         <Num label="Y" units value={shownAt("y", whole ? box.y : shared((b) => b.y))} disabled={fixed} onCommit={(n) => move("y", n + offset("y"))} />
@@ -148,8 +148,8 @@ export function Turns({ sel, alone, spin, mirror }: { sel: Block[]; alone: (b: B
   const plain = fixed || !sel.some((b) => !alone(b) || b.type === "image" || b.type === "symbol" || b.type === "shape" || drawn(b));
   return (
     <>
-      <h2>Drehen</h2>
-      <div className="seg">
+      {/* No heading: the buttons stand under Drehung, and Lage has the room for a picture's Originalgröße. */}
+      <div className="seg" role="group" aria-label="Drehen und Spiegeln">
         {TURNS.map(([label, Icon, by]) => (
           <button key={label} aria-label={label} title={label} disabled={by ? level : plain} onClick={() => (by ? spin(by) : mirror(label[0] === "H" ? "x" : "y"))}>
             <Icon size={14} aria-hidden />

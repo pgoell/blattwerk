@@ -57,23 +57,27 @@ export function usePrint(session: ReturnType<typeof useGuides>) {
   const [variants, setVariants] = useState(!!opened);
   // What opened the dialog: a press that came with a newer sheet prints once, and the line stays while the dialog is open.
   const [fromPress, setFromPress] = useState(opened);
-  const [count, setCount] = useState(opened?.count ?? 2);
+  // One variant is the plain sheet: the window starts with it.
+  const [count, setCount] = useState(opened?.count ?? 1);
   const [letters, setLetters] = useState(opened?.letters ?? true);
+  // The file's kind, and whether it holds the answers.
+  const [format, setFormat] = useState(opened?.format ?? "pdf");
+  const [keyed, setKeyed] = useState(opened?.solved ?? opened?.print === true);
   // The button that opened the dialog gets the focus back when it shuts.
   const variantsDoor = useRef<HTMLElement | null>(null);
-  dialogState.current = variants ? { count, letters, newer: true } : undefined;
+  dialogState.current = variants ? { count, letters, format, solved: keyed, newer: true } : undefined;
   // A press that re-mounted the editor has the dialog open: Schließen gives the focus back to the bar's button.
   useEffect(() => {
     if (!opened) return;
-    variantsDoor.current = bar.current?.querySelector<HTMLElement>('[aria-label="Varianten drucken"]') ?? bar.current?.querySelector<HTMLElement>(".more") ?? null;
+    variantsDoor.current = bar.current?.querySelector<HTMLElement>('[aria-label="Weitere Formate und Optionen"]') ?? null;
   }, []);
   // A newer version saved in another window: the dialog opens on it, in the editor that shows it (#720).
   const openVariants = async (door: HTMLElement) => {
     dropFault(NEWER);
-    if (await newerSheet({ count, letters, newer: true })) return;
+    if (await newerSheet({ count, letters, format, solved: keyed, newer: true })) return;
     variantsDoor.current = door;
     setVariants(true);
   };
 
-    return Object.assign(session, { holdPdf, pdf, variants, setVariants, fromPress, setFromPress, count, setCount, letters, setLetters, variantsDoor, openVariants });
+    return Object.assign(session, { holdPdf, pdf, variants, setVariants, fromPress, setFromPress, count, setCount, letters, setLetters, format, setFormat, keyed, setKeyed, variantsDoor, openVariants });
 }

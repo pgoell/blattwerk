@@ -19,6 +19,7 @@ from test_admin import admin, admin_page  # noqa: F401
 from test_loading import window  # noqa: F401
 from test_stale import TURNS
 from ui import TEXT, box, sheet, user
+from ui_new import delete_sheet, more
 
 AGAIN = "Erneut versuchen"
 WHY = {
@@ -30,11 +31,25 @@ GONE = "Dieses Blatt wurde auf einem anderen Gerät gelöscht."
 # The button of each action on the sheet "a", and what its line names.
 ACTIONS = {
     "create": ("Neues Blatt", "Das neue Blatt konnte nicht angelegt werden."),
-    "rename": ("a umbenennen", "Das Blatt konnte nicht umbenannt werden."),
+    "rename": ("Umbenennen", "Das Blatt konnte nicht umbenannt werden."),
     "duplicate": ("a duplizieren", "Das Blatt konnte nicht dupliziert werden."),
-    "remove": ("a löschen", "Das Blatt konnte nicht gelöscht werden."),
+    "remove": ("Löschen", "Das Blatt konnte nicht gelöscht werden."),
 }
 API = "**/api/**"
+
+
+def press(page, action, title="a"):
+    """Does the action on the sheet of that title. A new sheet is the chooser's empty one, a new
+    name and a delete are in the row's menu, and the delete says yes to the app's question."""
+    if action == "remove":
+        return delete_sheet(page, title)
+    if action == "rename":
+        return more(page, title, ACTIONS[action][0])
+    page.get_by_role("button", name=ACTIONS[action][0]).click()
+    if action == "create":
+        page.locator("dialog.chooser").get_by_role("button", name="Leeres Blatt").click()
+
+
 # Notes whether the page ever says that a sheet was deleted, however briefly.
 SEEN = """new MutationObserver(() => {
     if (document.body.textContent.includes('gelöscht.')) window.said = true;
@@ -93,12 +108,12 @@ def test_a_button_of_the_list_that_fails_says_so_and_a_try_does_it(window, serve
     listed(page, server, client)
     asked = []
     page.on("dialog", lambda d: (asked.append(d), d.accept("Neu" if d.type == "prompt" else None)))
-    label, what = ACTIONS[action]
+    what = ACTIONS[action][1]
     line = page.get_by_role("alert")
     mend = cut(page, how)
     for _ in range(2):
         with failing(page, how):
-            page.get_by_role("button", name=label).click()
+            press(page, action)
         expect(line).to_have_count(1)
         expect(line).to_contain_text(f"{what} {WHY[how]}")
     # Nothing has changed, here or on the server.
@@ -134,7 +149,7 @@ def test_a_button_on_a_sheet_deleted_elsewhere_says_so_and_takes_the_row_away(
     there = listed(page, server, client, "b")
     page.on("dialog", lambda d: d.accept("Neu" if d.type == "prompt" else None))
     assert client.delete(f"/api/sheets/{there}").status_code == 200
-    page.get_by_role("button", name=ACTIONS[action][0]).click()
+    press(page, action)
     line = page.get_by_role("alert")
     expect(line).to_contain_text(GONE)
     expect(line.get_by_role("button", name=AGAIN)).to_have_count(0)
@@ -160,7 +175,7 @@ def test_a_button_pressed_under_another_accounts_session_calls_no_sheet_deleted(
     cookie = {"name": "session", "value": other.cookies["session"], "url": server}
     page.context.add_cookies([cookie])
     page.evaluate(SEEN)
-    page.get_by_role("button", name=ACTIONS[action][0]).click()
+    press(page, action)
     expect(page.locator(".sheets li strong")).to_have_text(["theirs"])
     assert not page.evaluate("window.said")
     expect(page.get_by_role("alert")).to_have_count(0)
@@ -178,7 +193,7 @@ def test_a_failure_that_comes_when_the_teacher_has_gone_on_still_says_so_with_no
     held = []
     page.route("**/api/sheets/*", lambda route: held.append(route))
     with page.expect_request(lambda request: request.method == "DELETE"):
-        page.get_by_role("button", name=ACTIONS["remove"][0]).click()
+        press(page, "remove")
     page.get_by_role("link", name="Konto").click()
     expect(page.get_by_role("heading", name="Konto")).to_be_visible()
     held[0].fulfill(status=500)
@@ -202,10 +217,9 @@ def test_a_try_under_way_takes_no_second_press(window, server, action):
             route.continue_()
 
     page.route(API, came)
-    press = page.get_by_role("button", name=ACTIONS[action][0])
     with page.expect_request(lambda r: r.method == "POST"):
-        press.click()
-    press.click()
+        press(page, action)
+    press(page, action)
     page.evaluate(TURNS)
     assert len(held) == 1
     with page.expect_response(lambda r: r.request.method == "POST"):

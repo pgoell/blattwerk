@@ -9,7 +9,7 @@ import json
 import pytest
 from playwright.sync_api import expect
 from test_bar import BAR, expect_fitted, more, sized, text
-from ui import at, pick
+from ui import at, expect_lit, pick
 
 WIDTHS = pytest.mark.parametrize("width", [1280, 820, 360])
 ENDS = pytest.mark.parametrize("end", ["Enter", "Escape", "click"])
@@ -36,9 +36,9 @@ TITLE = """() => {
 }"""
 
 
-def titled(editor, width, title, theme=None):
+def titled(editor, width, title):
     """The editor at that width with the title typed in, and the field, which has the focus."""
-    page = sized(editor, text("a"), width=width, height=1024, touch=False, theme=theme)
+    page = sized(editor, text("a"), width=width, height=1024, touch=False)
     field = page.get_by_label("Titel")
     field.fill(title)
     expect(field).to_be_focused()
@@ -100,8 +100,11 @@ def test_a_title_shows_whole_while_it_is_edited_and_is_cut_again_after(editor, w
     during = page.evaluate(BAR)["names"]
     if width > 700:
         # What lost its room to the title lies under "Mehr".
-        assert len(during) < len(before) and during == before[: len(during)]
-        expect(more(page)).to_be_visible()
+        assert during == before[: len(during)]
+        # Blattform's own bar, without the panel's tabs in it, has room for this title and every command.
+        assert len(during) < len(before) or width == 1280
+        if len(during) < len(before):
+            expect(more(page)).to_be_visible()
     leave(page, end)
     cut = expect_title(page, width, focused=False, dots=True)
     assert cut["width"] <= wide["width"]
@@ -112,25 +115,25 @@ def test_a_title_shows_whole_while_it_is_edited_and_is_cut_again_after(editor, w
 
 @ENDS
 def test_a_title_past_its_share_of_the_bar_gives_the_room_back_when_the_edit_ends(editor, end):
-    """I8: edited, a title takes all that folds; left, a third of the window at most."""
-    page, _ = titled(editor, 1280, TOO, theme="")
+    """I8: edited, a title takes all that folds; left, a fifth of the wide window at most."""
+    page, _ = titled(editor, 1280, TOO)
     wide = expect_title(page, 1280, whole=False, focused=True)
     assert page.evaluate(BAR)["names"] == []
     leave(page, end)
     cut = expect_title(page, 1280, whole=False, dots=True, focused=False, tip=TOO)
-    assert abs(cut["width"] - 0.34 * 1280) <= 1 < wide["width"] - cut["width"], (wide, cut)
+    assert abs(cut["width"] - 0.2 * 1280) <= 1 < wide["width"] - cut["width"], (wide, cut)
     # After a click the bar unfolds when the press is through, a moment later.
     page.wait_for_function(UNFOLDED, timeout=2000)
 
 
 def test_a_bar_button_pressed_while_a_long_title_is_edited_still_gets_its_click(editor):
     """I8: the buttons the bar unfolds when the edit ends move the one under the pointer."""
-    page, field = titled(editor, 1280, TOO, theme="")
+    page, field = titled(editor, 1280, TOO)
     expect_title(page, 1280, focused=True)
-    pin = page.get_by_label("Format und Ansicht", exact=True)
-    expect(pin).to_have_attribute("aria-pressed", "true")
+    pin = page.get_by_label("Auswahl und Blatt", exact=True)
+    expect_lit(pin, "true")
     pin.click()
-    expect(pin).to_have_attribute("aria-pressed", "false")
+    expect_lit(pin, "false")
     expect(field).not_to_be_focused()
     page.wait_for_function(UNFOLDED, timeout=2000)
 
@@ -250,7 +253,7 @@ def test_a_double_click_on_a_real_title_selects_a_word(editor):
 def test_a_press_that_ends_the_edit_finds_its_button_still_under_the_pointer(editor):
     """I8: Rückgängig lies right after the title and moves with its end. A press there takes the
     focus from the title when the mouse button goes down, and the bar waits until it is up."""
-    page, field = titled(editor, 1280, SHORT, theme="")
+    page, field = titled(editor, 1280, SHORT)
     pick(page, "a")
     page.keyboard.press("Delete")
     expect(page.locator(".block[data-id]")).to_have_count(0)
@@ -265,7 +268,7 @@ def test_a_press_that_ends_the_edit_finds_its_button_still_under_the_pointer(edi
     expect(at(page, "a")).to_be_visible()
     # The button did move, once the press was over and the bar unfolded what has room again.
     cut = expect_title(page, 1280, whole=False, dots=True, focused=False)
-    assert abs(cut["width"] - 0.34 * 1280) <= 1, cut
+    assert abs(cut["width"] - 0.2 * 1280) <= 1, cut
     page.wait_for_function(UNFOLDED, timeout=2000)
     assert undo.bounding_box()["x"] < was["x"] - 40
 

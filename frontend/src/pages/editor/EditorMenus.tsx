@@ -1,9 +1,13 @@
 // The tour, the zoom list, and the menus.
 import { flushSync } from "react-dom";
 import Menu from "../../components/Menu";
+import Library from "../../components/Library";
+import { newSeed } from "../Maths";
 import ZoomList from "../../components/ZoomList";
 import Tour from "../../components/Tour";
+import { post } from "../../api";
 import type { Axis } from "../../sheet";
+import RasterMenu from "./RasterMenu";
 import { useTools } from "./useTools";
 
 export default function EditorMenus({ s: session }: { s: ReturnType<typeof useTools> }) {
@@ -18,8 +22,12 @@ export default function EditorMenus({ s: session }: { s: ReturnType<typeof useTo
   const k = session.k;
   const late = session.late;
   const lens = session.lens;
-  const mathBlocks = session.mathBlocks;
+  const addInsert = session.addInsert;
   const mathMenu = session.mathMenu;
+  const mathLead = session.mathLead;
+  const railMenu = session.railMenu;
+  const setRailMenu = session.setRailMenu;
+  const drawers = session.drawers;
   const moreShapes = session.moreShapes;
   const shapeMenu = session.shapeMenu;
   const menu = session.menu;
@@ -38,7 +46,7 @@ export default function EditorMenus({ s: session }: { s: ReturnType<typeof useTo
   const setTab = session.setTab;
   const setTour = session.setTour;
   const show = session.show;
-  const showLeft = session.showLeft;
+  const user = session.user;
   const showRight = session.showRight;
   const tab = session.tab;
   const thumbMenu = session.thumbMenu;
@@ -51,12 +59,14 @@ export default function EditorMenus({ s: session }: { s: ReturnType<typeof useTo
         <Tour
           seen={{ doc: hist.doc, blocks: blocks.length, sel: sel.length, editing: !!editing, tab }}
           show={(t) => {
-            if (t === "Vorlagen") return showLeft(true);
             setTab(t);
             showRight(true);
           }}
           close={() => {
-            localStorage.setItem("tour", "1");
+            // The account remembers it: the same object stands for the user until the next login. A call that
+            // fails is no loss, the tour then opens once more.
+            if (!user.toured) post("/me/tour").catch(() => {});
+            user.toured = true;
             setTour(false);
           }}
         />
@@ -73,16 +83,11 @@ export default function EditorMenus({ s: session }: { s: ReturnType<typeof useTo
           onClose={() => setLens(undefined)}
         />
       )}
+      {session.raster && <RasterMenu s={session} />}
       {mathMenu && (
-        <Menu
-          x={mathMenu.x}
-          y={mathMenu.y}
-          up
-          items={mathBlocks}
-          onClose={() => setMathMenu(undefined)}
-          onElsewhere={() => setMathMenu(undefined)}
-        />
+        <Library x={mathMenu.x} y={mathMenu.y} up={mathMenu.up} lead={drawers ? mathLead : undefined} onPick={(make) => addInsert(make(newSeed()))} onClose={() => setMathMenu(undefined)} />
       )}
+      {railMenu && <Menu x={railMenu.x} y={railMenu.y} items={railMenu.items} onClose={() => setRailMenu(undefined)} onElsewhere={() => setRailMenu(undefined)} />}
       {shapeMenu && (
         <Menu
           x={shapeMenu.x}

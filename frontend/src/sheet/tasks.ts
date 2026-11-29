@@ -22,6 +22,7 @@ import type { ZahlenstrahlProps } from "../zahlenstrahl";
 import type { ZehnerfeldProps } from "../zehnerfeld";
 import type { StellenwertbildProps } from "../stellenwertbild";
 import type { ZahlzerlegungProps } from "../zahlzerlegung";
+import type { StellenwerttafelProps } from "../stellenwerttafel";
 import type { ZerlegungsfeldProps } from "../zerlegungsfeld";
 import type { Box } from "./box";
 
@@ -30,11 +31,13 @@ import type { Box } from "./box";
 // sheet's Lernwörter are held. `ways` is how the words may run, each level with the ones before: across only, down
 // too, the diagonals too, backwards too. `caps` shows every letter as a capital, else every letter small. With
 // `umlauts` ä, ö, ü and ß stay; else they become AE, OE, UE and SS. `show` prints the hidden words under the grid,
-// or only how many there are. The layout comes from `seed` alone (suchsel.ts), so every draw gives the same grid.
+// or only how many there are. With `list` the words are the sheet's Lernwörter, and `words` rests. The layout comes from `seed` alone (suchsel.ts), so every draw gives the same grid.
 export type Ways = "across" | "down" | "diag" | "back";
 export type SuchselProps = {
   /** The words to hide in the grid, one entry per word, as the teacher typed them. */
   words: string[];
+  /** True makes the grid hide the sheet's words to learn (Lernwörter) and follow them when they change. Its own `words` stay as they are and are not shown. */
+  list?: boolean;
   /** Number of squares across the grid.
    * @minimum 6
    * @maximum 20
@@ -191,6 +194,12 @@ export type ZahlzerlegungBlock = Box & {
   type: "zahlzerlegung";
   /** The Zahlzerlegung tasks: numbers split into place values (348 = 300 + 40 + 8) or put together from them, in place order, out of order, with H Z E letters, with a gap, with zeros or bundled; Zahlenraum, Aufgabentyp, the numbers typed in. */
   props: ZahlzerlegungProps;
+};
+// A Stellenwerttafel block: its stored shape is the contract at the top of stellenwerttafel.ts.
+export type StellenwerttafelBlock = Box & {
+  type: "stellenwerttafel";
+  /** The Stellenwerttafel tasks: tables of Plättchen (dots) in the columns of H, Z and E (or T, H, Z and E) with the number to write, the number with the dots to lay, or one dot to move to another column with every number that makes; Zahlenraum, Aufgabentyp, Plättchen, Leere Stellen, the numbers typed in. */
+  props: StellenwerttafelProps;
 };
 // A Zahlenstrahl: its stored shape is the contract at the top of zahlenstrahl.ts.
 export type ZahlenstrahlBlock = Box & {

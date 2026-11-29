@@ -1,7 +1,7 @@
 // The commands of the right-click menu and the zoom control.
 import { useLayoutEffect } from "react";
 import { flushSync } from "react-dom";
-import { ChevronLeft, ClipboardPaste, Copy, CopyPlus, Eraser, Group, FilePlus, FileX, Fullscreen, Lock, LockOpen, Paintbrush, RotateCcw, RotateCw, Scissors, Trash2, Ungroup, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronLeft, ClipboardPaste, Copy, CopyPlus, Eraser, Grid2x2, Group, FilePlus, FileX, Fullscreen, Lock, LockOpen, Paintbrush, RotateCcw, RotateCw, Scissors, Trash2, Ungroup, ZoomIn, ZoomOut } from "lucide-react";
 import { Link } from "react-router";
 import Logo from "../../components/Logo";
 import type { Item } from "../../components/Menu";
@@ -37,6 +37,7 @@ export function useMenus(session: ReturnType<typeof usePick>) {
   const zoom = session.zoom;
   const setZoom = session.setZoom;
   const fitted = session.fitted;
+  const glide = session.glide;
   const fitOn = session.fitOn;
   const fitTick = session.fitTick;
   const setFitTick = session.setFitTick;
@@ -213,7 +214,6 @@ export function useMenus(session: ReturnType<typeof usePick>) {
           { label: "Eine Ebene nach hinten", disabled: none || !stacked(false, true), run: () => raise(false, true) },
           { label: "In den Hintergrund", disabled: none || !stacked(false), run: () => raise(false) },
         ];
-  const mode = side ? "Vorlagen" : tab === "Ansicht" ? "Ansicht" : "Start";
   const brand = (
     <Link to="/" className="brand" aria-label="Meine Blätter" title="Meine Blätter">
       <Logo />
@@ -241,9 +241,23 @@ export function useMenus(session: ReturnType<typeof usePick>) {
   useLayoutEffect(() => {
     if (!fitted.current) return;
     const el = desk.current!;
-    const [sheetRect, box] = [el.querySelector(`.sheet[data-page="${fitOn.current}"]`)!.getBoundingClientRect(), el.getBoundingClientRect()];
-    // The page lies in the middle, across, also beside a wider one, and its top under the desk's padding.
-    el.scrollBy(sheetRect.left + sheetRect.width / 2 - box.left - el.clientWidth / 2, sheetRect.top - box.top - 32);
+    const align = () => {
+      const [sheetRect, box] = [el.querySelector(`.sheet[data-page="${fitOn.current}"]`)!.getBoundingClientRect(), el.getBoundingClientRect()];
+      // The page lies in the middle, across, also beside a wider one, and its top under the desk's padding.
+      el.scrollBy(sheetRect.left + sheetRect.width / 2 - box.left - el.clientWidth / 2, sheetRect.top - box.top - 32);
+    };
+    // A smooth scroll to the page may still be on its way, from a click on its thumbnail. The browser does not end
+    // it here: it adds this scroll to where it was heading, at the old size. Once it has ended the page is put in
+    // its place again.
+    const left = glide.current - performance.now();
+    align();
+    if (left <= 0) return;
+    el.addEventListener("scrollend", align, { once: true });
+    const over = setTimeout(() => el.removeEventListener("scrollend", align), left);
+    return () => {
+      clearTimeout(over);
+      el.removeEventListener("scrollend", align);
+    };
   }, [fitTick]);
   const zoomer = (
     <>
@@ -266,5 +280,19 @@ export function useMenus(session: ReturnType<typeof usePick>) {
       <Tool icon={ZoomIn} label="Größer" onClick={() => zoomBy(1)} />
     </>
   );
-    return Object.assign(session, { locked, menuAt, thumbMenu, none, ctrl, shift, thumbed, ruled, menuCell, only, writeIn, clips, copies, lockIt, groups, turnless, mini, blockMenu, pickedBox, items, mode, brand, zoomBy, fitPage, zoomer });
+  // Beside the zoom: the grid and the guide lines, in a list of their own.
+  const rasterKnob = (
+    <Tool
+      icon={Grid2x2}
+      label="Raster und Hilfslinien"
+      aria-haspopup="dialog"
+      aria-expanded={!!session.raster}
+      onClick={(e) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        const up = !!e.currentTarget.closest(".dock");
+        session.setRaster({ x: box.left, y: up ? box.top - 4 : box.bottom + 4, up });
+      }}
+    />
+  );
+    return Object.assign(session, { locked, menuAt, thumbMenu, none, ctrl, shift, thumbed, ruled, menuCell, only, writeIn, clips, copies, lockIt, groups, turnless, mini, blockMenu, pickedBox, items, brand, zoomBy, fitPage, zoomer, rasterKnob });
 }

@@ -1,7 +1,4 @@
 import os
-import sys
-import threading
-import traceback
 
 import pytest
 from fixtures.app import cheap as cheap
@@ -27,57 +24,10 @@ from fixtures.hang import (
     pytest_xdist_node_collection_finished as pytest_xdist_node_collection_finished,
 )
 from fixtures.hang import swept as swept
-from playwright._impl._connection import Connection as PwConnection
 from playwright.sync_api import expect
-from shards import split, times
+from shards import plan, runs, times
 from ui import BROWSER
 
-# Probe for #458: on CI a reply from Playwright's driver carried an id that waits for nothing, and
-# dispatch raised KeyError. This says what was sent under that id, and then runs the real dispatch,
-# so the KeyError still comes. Take it out once the cause is known.
-_pw_send = PwConnection._send_message_to_server
-_pw_dispatch = PwConnection.dispatch
-
-
-def _pw_keep(book, key, value):
-    book[key] = value
-    if len(book) > 300:
-        del book[next(iter(book))]
-
-
-def _pw_sent(self, object, method, params, timeout, no_reply=False):
-    sent = self.__dict__.setdefault("_probe_sent", {})
-    thread = threading.current_thread()
-    said = f"{method} on {object._guid} from {thread.name}"
-    # The first catch on CI named a second thread as the sender (#463): such a send keeps its way.
-    if thread is not threading.main_thread():
-        said += " by\n" + "".join(traceback.format_stack(limit=25))
-    # The id the send is about to take, as the driver answers it: `prefix@N` since 1.64.
-    _pw_keep(sent, f"{self._call_id_prefix}@{self._last_id + 1}", said)
-    return _pw_send(self, object, method, params, timeout, no_reply)
-
-
-def _pw_answer(self, msg):
-    sent = self.__dict__.setdefault("_probe_sent", {})
-    answered = self.__dict__.setdefault("_probe_answered", {})
-    id = msg.get("id")
-    # After a close the real dispatch drops every reply, and no KeyError comes: nothing to say.
-    if id and id not in self._callbacks and not self._closed_error:
-        error = (msg.get("error") or {}).get("error") or {}
-        print(
-            f"playwright answered id {id} that waits for nothing: "
-            f"{sent.get(id, 'never sent')}, answered before: {id in answered}, "
-            f"reply error: {error.get('message')}, _closed_error: {self._closed_error!r}",
-            file=sys.__stderr__,
-            flush=True,
-        )
-    if id:
-        _pw_keep(answered, id, True)
-    _pw_dispatch(self, msg)
-
-
-PwConnection._send_message_to_server = _pw_sent
-PwConnection.dispatch = _pw_answer
 # How long an `expect` waits for what it expects. It ends the moment the page has it, so the limit
 # costs a passing test nothing: it only says when a test that waits has failed. Two seconds were
 # right on an idle machine, and a runner with more workers than cores took longer now and then for
@@ -103,11 +53,8 @@ SLOWER = {
 
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config, items):
-    """With SHARD=i/n, keeps the i-th of n shards: CI runs the shards side by side.
-
-    The shards split by measured time (tests/shards.py). Each xdist worker collects the same list
-    and reads the same variable, and the split is deterministic, so all agree.
-    """
+    """Marks the slow tests, keeps the tests of this lane, and with SHARD=i/n those of the i-th
+    of n shards: CI runs the shards side by side."""
 
     for test in items:
         name = getattr(test, "originalname", None)
@@ -123,19 +70,42 @@ def pytest_collection_modifyitems(config, items):
     config.hook.pytest_deselected(items=[t for t in items if other(t)])
     items[:] = [t for t in items if not other(t)]
     if WEBKIT:
-        # Only a test that opens the browser can differ there. Before the shards, so they split
-        # what is left evenly.
+        # Only a test that opens the browser can differ there.
         config.hook.pytest_deselected(items=[t for t in items if "browser" not in t.fixturenames])
         items[:] = [t for t in items if "browser" in t.fixturenames]
         for item in items:
             for mark in item.iter_markers("webkit_xfail"):
                 issue, why = mark.args
                 item.add_marker(pytest.mark.xfail(strict=True, reason=f"#{issue}: {why}"))
+    shard = mine(config)
+    if shard is None:
+        return
+    config.hook.pytest_deselected(items=[t for t in items if not runs(shard, t.nodeid)])
+    items[:] = [t for t in items if runs(shard, t.nodeid)]
+
+
+def mine(config):
+    """With SHARD=i/n, the files of the i-th of n shards (tests/shards.py); None without SHARD.
+
+    The split is by measured time. Each xdist worker computes the same split from the same
+    files and times, so all agree.
+    """
     shard = os.environ.get("SHARD")
     if not shard:
-        return
-    i, n = map(int, shard.split("/"))
-    assert 1 <= i <= n, f"SHARD={shard}: want i/n with 1 <= i <= n"
-    mine = set(split([t.nodeid for t in items], times(BROWSER), n)[i - 1])
-    config.hook.pytest_deselected(items=[t for t in items if t.nodeid not in mine])
-    items[:] = [t for t in items if t.nodeid in mine]
+        return None
+    if not hasattr(config, "_shard"):
+        i, n = map(int, shard.split("/"))
+        assert 1 <= i <= n, f"SHARD={shard}: want i/n with 1 <= i <= n"
+        files = sorted(f"tests/{p.name}" for p in (config.rootpath / "tests").glob("test_*.py"))
+        config._shard = plan(files, times("native" if NATIVE else BROWSER), n)[i - 1]
+    return config._shard
+
+
+def pytest_ignore_collect(collection_path, config):
+    """A shard collects only its own test files: the others cost each worker their import."""
+    shard = mine(config)
+    if shard is None or not collection_path.name.startswith("test_"):
+        return None
+    if collection_path.suffix != ".py" or collection_path.parent != config.rootpath / "tests":
+        return None
+    return True if f"tests/{collection_path.name}" not in shard else None

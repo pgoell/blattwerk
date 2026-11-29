@@ -105,7 +105,7 @@ def test_locked_it_stays_put_by_drag_and_arrows_and_unlocked_it_moves(editor):
     expect(page.locator(".block.sel")).to_have_count(1)
     assert stored(client, page)["h"]["x"] == before["x"]
     assert stored(client, page)["h"]["y"] == before["y"]
-    page.get_by_label("Entsperren", exact=True).click()
+    page.get_by_role("switch", name="Gesperrt", exact=True).click()
     page.keyboard.press("ArrowDown")
     expect(page.locator(".block.sel")).to_have_count(1)
     assert stored(client, page)["h"]["y"] == before["y"] + 1
@@ -232,13 +232,11 @@ def test_a_house_on_page_2_keeps_its_props_through_a_save_and_a_reload(editor):
 def test_a_house_moved_to_page_2_keeps_its_props(editor):
     """A: block actions: a house cut on page 1 and pasted on page 2 keeps type and props there."""
     client = user()
-    # theme="" opens the panel Seiten, which holds the page thumbnails.
     page = editor(
         house(),
         text(),
         pages=[{"blocks": [box("u", "text", TEXT, z=1)]}],
         client=client,
-        theme="",
         touch=True,
     )
     drawer(page, "left")

@@ -35,6 +35,7 @@ from ui import (
     bar,
     box,
     centre,
+    expect_lit,
     expect_picked,
     saved,
     thumb,
@@ -72,11 +73,11 @@ def test_double_click_at_a_table_cell_opens_it_and_type_writes_there(editor):
 
 def test_hover_on_an_icon_by_its_name_shows_that_name(editor):
     page = editor(box("a", "text", ONE))
-    button = page.get_by_label("Format und Ansicht", exact=True)
+    button = page.get_by_label("Auswahl und Blatt", exact=True)
     assert button.evaluate(TIP) is None
-    said = tool.hover(page, "Format und Ansicht")
+    said = tool.hover(page, "Auswahl und Blatt")
     assert said.startswith(f"mouse at {middle(button)}: ")
-    assert button.evaluate(TIP)["content"] == '"Format und Ansicht"'
+    assert button.evaluate(TIP)["content"] == '"Auswahl und Blatt"'
 
 
 def test_406_1_click_takes_the_button_when_a_heading_shares_its_name(editor):
@@ -183,13 +184,12 @@ def test_middle_drag_refuses_two_names_that_are_never_in_the_window_together(edi
     tool.NOTES.clear()
 
 
-def test_swipe_in_from_the_right_edge_opens_the_format_drawer_in_the_upright_window(editor):
+def test_swipe_in_from_the_left_edge_opens_the_pages_in_the_upright_window(editor):
     page = editor(box("a", "text", ONE))
     tool.resize(page, "820", "1180")
-    expect(bar(page, "right")).to_have_attribute("aria-pressed", "false")
-    # 817 lies on the upright window's scrollbar (#814). 800 still starts at the edge.
-    tool.swipe(page, "800,600", "660,600")
-    expect(bar(page, "right")).to_have_attribute("aria-pressed", "true")
+    expect_lit(bar(page, "left"), "false")
+    tool.swipe(page, "10,600", "200,600")
+    expect_lit(bar(page, "left"), "true")
 
 
 def test_drag_holds_at_the_end_so_the_panel_scrolls(editor):
@@ -273,11 +273,14 @@ def test_536_a_lineatur_font_and_its_trace_answer_to_their_names(editor):
     tool.click(page, "Schriftart auf den Zeilen")
     expect(page.get_by_role("listbox", name="Liste: Schriftart auf den Zeilen")).to_be_visible()
     tool.key(page, "Escape")
-    trace = page.get_by_label("Nachspurtext", exact=True)
+    # The switch turns the trace on, as Grau. The list of its kinds stands under it from then on.
     tool.click(page, "Nachspurtext")
+    expect(page.get_by_role("switch", name="Nachspurtext", exact=True)).to_be_checked()
+    trace = page.get_by_label("Art des Nachspurtexts", exact=True)
+    tool.click(page, "Art des Nachspurtexts")
     expect(trace).to_be_focused()
     tool.key(page, "ArrowDown")
-    expect(trace).to_have_value("grey")
+    expect(trace).to_have_value("outline")
     area = page.locator("textarea.written")
     expect(area).not_to_be_editable()
     # One Enter gives the keys back. The next one opens the Lineatur.
@@ -290,8 +293,7 @@ def test_536_a_lineatur_font_and_its_trace_answer_to_their_names(editor):
 def test_536_a_table_font_is_schriftart_der_tabelle(editor):
     page = editor(box("t", "table", TABLE))
     tool.click(page, "H")
-    with pytest.raises(tool.Refused, match="Schriftart"):
-        tool.click(page, "Schriftart")
+    # "Schriftart" alone is the caption over the list since #1188, not the list: its own name opens it.
     tool.click(page, "Schriftart der Tabelle")
     expect(page.get_by_role("listbox", name="Liste: Schriftart der Tabelle")).to_be_visible()
 

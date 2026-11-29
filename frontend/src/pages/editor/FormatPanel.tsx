@@ -13,6 +13,8 @@ import { FormenFields } from "./FormenFields";
 import { FRAMES, DASHES, LABELS, ALIGNS, pickName, TABS, lines, step } from "./palette";
 import { useTools } from "./useTools";
 import PanelRest from "./PanelRest";
+import { Switch } from "../../components/Switch";
+import { Fold, Pane, PaneTabs, usePanes } from "../format/pane";
 
 export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTools> }) {
   // The button that asked for the text help: its dialog gives the focus back to it.
@@ -24,6 +26,9 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
   const at = session.at;
   const blocks = session.blocks;
   const border = session.border;
+  const lookCells = session.lookCells;
+  const lookTables = session.lookTables;
+  const pickLine = session.pickLine;
   const boxes = session.boxes;
   const bump = session.bump;
   const cell = session.cell;
@@ -78,6 +83,8 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
   const rank = session.rank;
   const reach = session.reach;
   const right = session.right;
+  const drawers = session.drawers;
+  const showRight = session.showRight;
   const rulers = session.rulers;
   const same = session.same;
   const seek = session.seek;
@@ -113,28 +120,34 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
   const unmerge = session.unmerge;
   const update = session.update;
   const words = session.words;
+  const panes = usePanes(tab === "Auswahl" ? sel : []);
   return (
     <>
       {right && (
-        <aside className="panel">
-          {!leaf && (
-            <div className="tabs" role="tablist">
-              {TABS.map((t) => (
-                <button key={t} role="tab" data-tour={t} aria-selected={tab === t} onClick={() => setTab(t)}>
-                  {t}
-                </button>
-              ))}
+        <aside className="panel" ref={panes.root} data-open={panes.open}>
+          {/* On the tablet held upright the panel comes up from below: "Fertig" or a swipe down by its grip shuts it. */}
+          {drawers && (
+            <div className="grab">
+              <i aria-hidden />
+              <button className="done" onClick={() => showRight(false)}>
+                Fertig
+              </button>
             </div>
           )}
-          {tab === "Format" && !sel.length && <p className="hint">Wähle etwas auf dem Blatt aus, um es zu formatieren.</p>}
-          {/* Blattform's panel has no tabs, and its bar no room for one more mode: there this button leads to the
-              list, and "Start" in the bar leads back. */}
-          {tab === "Format" && !sel.length && leaf && <button onClick={() => setTab("Lernwörter")}>Lernwörter</button>}
-          {tab === "Format" && sel.length > 0 && (
+          <div className="tabs" role="tablist">
+            {TABS.map((t) => (
+              <button key={t} role="tab" data-tour={t} aria-selected={tab === t} onClick={() => setTab(t)}>
+                {t}
+              </button>
+            ))}
+          </div>
+          {tab === "Auswahl" && !sel.length && <p className="hint">Wähle etwas auf dem Blatt aus, um es zu formatieren.</p>}
+          {tab === "Auswahl" && sel.length > 0 && (
             <>
               <p className="what">
                 {pickName(sel, blocks)}
               </p>
+              <PaneTabs has={panes.has} open={panes.open} pick={panes.pick} />
               <Format
                 owe={(entry) => owe(file.id, entry)}
                 // A block of a group with a locked one is as fixed there as the locked one.
@@ -168,6 +181,7 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
                 evenCells={evenCells}
                 lines={drawLines}
                 border={table && border}
+                cellLook={{ cells: lookCells, tables: lookTables, line: pickLine }}
                 cutting={cutting}
                 cropping={!!cropping}
                 spin={spin}
@@ -195,7 +209,7 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
                 }
                 onInsert={typeChar}
                 markEven={session.markEven}
-                toList={() => setTab("Lernwörter")}
+                listing={{ write: session.listWords, crowded: session.crowded, aim: session.aimList }}
               />
               {helping && help && (
                 <TextHelp
@@ -220,6 +234,7 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
                   }}
                 />
               )}
+              <Pane tab="Aussehen">
               {free.length > 0 && free.every((b) => b.type === "image") && (
                 <>
                   <h2>Bild</h2>
@@ -236,6 +251,8 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
                   </label>
                 </>
               )}
+              </Pane>
+              <Pane tab="Aufgaben">
               {nameFields.length > 0 && (
                 <>
                   <h2>Namenszeile</h2>
@@ -244,16 +261,17 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
                     const off = (free[0] as NameBlock).props.hidden ?? [];
                     const shown = !off.includes(i);
                     return (
-                      <label key={i} className="tick">
-                        <input type="checkbox" checked={shown} disabled={shown && free.some((b) => onlyShown(b as NameBlock, i))} onChange={(e) => showField(i, e.target.checked)} /> {word}
-                      </label>
+                      <Switch key={i} label={word} on={shown} disabled={shown && free.some((b) => onlyShown(b as NameBlock, i))} onChange={(on) => showField(i, on)} />
                     );
                   })}
                 </>
               )}
+              </Pane>
+              <Pane tab="Aussehen">
               {boxes.length > 0 && (
                 <>
-                  <h2>Füllung und Rand</h2>
+                  {/* A text is set by its script first: its fill and border lie folded. A shape shows them. */}
+                  <Fold title="Füllung und Rand" id={boxes.some((b) => b.type === "text") ? "Füllung und Rand des Texts" : "Füllung und Rand"} open={!boxes.some((b) => b.type === "text")}>
                   {/* A line stays a line. */}
                   {!rulers.length && (
                     <div className="seg">
@@ -324,10 +342,9 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
                   <FormenFields boxes={boxes} look={look} />
                   {/* A circle, triangle or star keeps its text in a share of its outline, and a linked text grows on. */}
                   {boxes.every((b) => ["rect", "rounded", "bubble"].includes(b.props.kind ?? "rect") && b.props.list !== true) && (
-                    <label className="tick">
-                      <input type="checkbox" checked={boxes[0].props.fit === true} onChange={(e) => look({ fit: e.target.checked || undefined })} /> An Text anpassen
-                    </label>
+                    <Switch label="An Text anpassen" on={boxes[0].props.fit === true} onChange={(on) => look({ fit: on || undefined })} />
                   )}
+                  </Fold>
                 </>
               )}
               {rulers.length > 0 && rulers.length === sel.length && (
@@ -344,17 +361,11 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
                       onChange={(e) => +e.target.value > 0 && extend(+e.target.value * 10)}
                     />
                   </label>
-                  <button className={rulers[0].props.ruler ? "wide on" : "wide"} aria-pressed={!!rulers[0].props.ruler} onClick={() => style("shape", { ruler: !rulers[0].props.ruler })}>
-                    Lineal
-                  </button>
+                  <Switch label="Lineal" on={!!rulers[0].props.ruler} onChange={() => style("shape", { ruler: !rulers[0].props.ruler })} />
                   {rulers[0].props.ruler && (
-                    <button className={rulers[0].props.mm ? "wide on" : "wide"} aria-pressed={!!rulers[0].props.mm} onClick={() => style("shape", { mm: !rulers[0].props.mm })}>
-                      Millimeter
-                    </button>
+                    <Switch label="Millimeter" on={!!rulers[0].props.mm} onChange={() => style("shape", { mm: !rulers[0].props.mm })} />
                   )}
-                  <button className={rulers[0].props.ticks ? "wide on" : "wide"} aria-pressed={!!rulers[0].props.ticks} onClick={() => style("shape", { ticks: !rulers[0].props.ticks })}>
-                    Striche an den Enden
-                  </button>
+                  <Switch label="Striche an den Enden" on={!!rulers[0].props.ticks} onChange={() => style("shape", { ticks: !rulers[0].props.ticks })} />
                   <h2>Länge anschreiben</h2>
                   <div className="seg">
                     {LABELS.map(([label, name]) => (
@@ -365,6 +376,8 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
                   </div>
                 </>
               )}
+              </Pane>
+              <Pane tab="Lage">
               <h2>Ausrichten</h2>
               {/* What the blocks line up with. One block has only the page. */}
               <div className="seg">
@@ -376,6 +389,9 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
                   <Tool key={label} icon={icon} label={label} title={label} disabled={!things.length} onClick={() => align(axis, at)} />
                 ))}
               </div>
+              {/* Folded, so Lage fits a 1280 x 800 window: these are for several blocks at once, and the layers are in
+                  the right click too. */}
+              <Fold title="Verteilen und angleichen">
               <h2>Verteilen</h2>
               <div className="acts">
                 <button disabled={among ? things.length < 3 : !things.length} onClick={() => distribute("x")}>Waagerecht</button>
@@ -386,7 +402,8 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
                 <button disabled={sizable.length < 2} onClick={() => same("w")}>Gleiche Breite</button>
                 <button disabled={sizable.length < 2} onClick={() => same("h")}>Gleiche Höhe</button>
               </div>
-              <h2>Ebene</h2>
+              </Fold>
+              <Fold title="Ebene">
               <div className="acts">
                 <button disabled={!stacked(true)} onClick={(e) => layer(e, true)}>Nach vorn</button>
                 <button disabled={!stacked(false)} onClick={(e) => layer(e, false)}>Nach hinten</button>
@@ -395,6 +412,9 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
                 <button disabled={!stacked(true, true)} onClick={(e) => layer(e, true, true)}>Eine nach vorn</button>
                 <button disabled={!stacked(false, true)} onClick={(e) => layer(e, false, true)}>Eine nach hinten</button>
               </div>
+              </Fold>
+              <Switch label="Gesperrt" on={locked} onChange={() => session.lockIt.run()} />
+              </Pane>
             </>
           )}
           <PanelRest s={session} />

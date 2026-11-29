@@ -77,10 +77,16 @@ def test_box_refuses_what_is_no_answer_in_plain_words(folder, server, words):
 
 @pytest.mark.native
 def test_a_click_on_a_box_names_it_and_box_yes_takes_the_yes_answer(folder, server):
-    # The app's delete asks `Blatt „Probe“ löschen?`: the plain click says no, `box yes` says yes.
+    # A template's delete, under "Neues Blatt", asks `Vorlage „Probe“ löschen?` in a box of the
+    # browser: the plain click says no, `box yes` says yes. A sheet's delete asks in the app's own
+    # dialog (#1185).
     email = f"{uuid4().hex}@example.com"
     client = user(email)
-    made = sheet(client, [box("a", "text", ONE)], title="Probe")
+    made = sheet(client, [box("a", "text", ONE)], title="Probeblatt")
+    kept = client.post("/api/templates", json={"name": "Probe", "doc": made["doc"]}).json()
+
+    def own():
+        return [t["id"] for t in client.get("/api/templates").json() if t["id"] > 0]
 
     def ok(*words):
         done = run(folder, server, *words)
@@ -94,13 +100,13 @@ def test_a_click_on_a_box_names_it_and_box_yes_takes_the_yes_answer(folder, serv
         ok("click", "Passwort")
         ok("type", PASSWORD)
         ok("key", "Enter")
-        ok("where", "Neues Blatt")
-        said = ok("click", "Probe löschen")
-        assert 'A box asked: "Blatt „Probe“ löschen?" (confirm). Answered no.' in said
-        assert client.get(f"/api/sheets/{made['id']}").status_code == 200
-        said = ok("box", "yes", "click", "Probe löschen")
+        ok("click", "Neues Blatt")
+        said = ok("click", "Vorlage Probe löschen")
+        assert 'A box asked: "Vorlage „Probe“ löschen?" (confirm). Answered no.' in said
+        assert own() == [kept["id"]]
+        said = ok("box", "yes", "click", "Vorlage Probe löschen")
         assert "Answered yes." in said
-        assert client.get(f"/api/sheets/{made['id']}").status_code == 404
+        assert own() == []
     finally:
         run(folder, server, "stop")
 
@@ -145,9 +151,12 @@ def test_open_meets_the_leave_question_stays_on_no_and_goes_on_box_yes(folder, s
 
 
 @pytest.mark.native
-def test_the_answer_key_shows_by_mehr_and_its_item_in_two_calls(folder, server, playwright):
-    """#773: in the window of 1280 px "Lösungen zeigen" lies under "Mehr", and one call opens the
-    menu while the next, a client of its own, clicks the item."""
+def test_the_answer_key_is_a_switch_and_a_folded_command_takes_two_calls(
+    folder, server, playwright
+):
+    """#773 and #1186: in the window of 1280 px "Lösungen zeigen" is a switch in the bar. A command
+    that a narrower window folds takes two calls: one opens "Mehr", and the next, a client of its
+    own, clicks the item."""
     email = f"{uuid4().hex}@example.com"
     client = user(email)
     sheet(client, [box("a", "text", ONE)], title="Probe")
@@ -156,6 +165,10 @@ def test_the_answer_key_shows_by_mehr_and_its_item_in_two_calls(folder, server, 
         done = run(folder, server, *words)
         assert done.returncode == 0, (words, done.stdout, done.stderr)
         return done.stdout
+
+    def joined_page():
+        joined = playwright.chromium.connect_over_cdp(tool.running()["endpoint"])
+        return joined, joined.contexts[0].pages[0]
 
     try:
         ok("start")
@@ -167,13 +180,18 @@ def test_the_answer_key_shows_by_mehr_and_its_item_in_two_calls(folder, server, 
         ok("click", "Probe")
         ok("click", "Beenden")
         ok("where", "Gespeichert")
-        assert run(folder, server, "where", "Lösungen zeigen").returncode == 1
-        ok("click", "Mehr")
+        # No command is folded at this width: the last one of the bar is there.
+        ok("where", "Feedback")
         ok("click", "Lösungen zeigen")
+        joined, page = joined_page()
+        expect(page.get_by_role("switch", name="Lösungen zeigen")).to_be_checked()
+        joined.close()
+        ok("resize", "900", "800")
+        assert run(folder, server, "where", "Feedback").returncode == 1
         ok("click", "Mehr")
-        joined = playwright.chromium.connect_over_cdp(tool.running()["endpoint"])
-        item = joined.contexts[0].pages[0].get_by_role("menuitemcheckbox", name="Lösungen zeigen")
-        expect(item).to_have_attribute("aria-checked", "true")
+        ok("click", "Feedback")
+        joined, page = joined_page()
+        expect(page.locator("dialog.feedback")).to_be_visible()
         joined.close()
     finally:
         run(folder, server, "stop")

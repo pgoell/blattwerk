@@ -25,7 +25,8 @@ BLOCK_NAMES = set(
     """Text Texte Bild Bilder Symbol Symbole Lineatur Lineaturen Suchsel Zahlenmauer
     Zehnerfeld Zehnerfelder Zwanzigerfeld Zwanzigerfelder
     Stellenwert Stellenwert-Bild Stellenwert-Bilder Hunderterplatte Hunderterplatten
-    Zehnerstange Zehnerstangen Einerwürfel Zahlzerlegung Zahlzerlegungen
+    Zehnerstange Zehnerstangen Einerwürfel Stellenwerttafel Stellenwerttafeln Plättchen
+    Zahlzerlegung Zahlzerlegungen
     Zahlenmauern Zahlenhaus Zahlenhäuser Rechendreieck Rechendreiecke Zahlenstrahl
     Zahlenstrahlen Zahlenkette Zahlenketten Pfeilbild Pfeilbilder Operatorfeld Operatorfelder
     Rechenrad Rechenräder Rechentabelle Rechentabellen Magisches Magische Quadrat Quadrate
@@ -33,7 +34,8 @@ BLOCK_NAMES = set(
     Hunderterfeld Hunderterfelder Textaufgabe Textaufgaben Geobrett Geobretter
     Karofeld Karofelder Diagramm Diagramme Uhr Uhren Selbstkontrolle Selbstkontrollen
     Lösungsfeld Lösungsfelder
-    Namenszeile Namenszeilen Punkte Punkteblöcke Rechnen Rechenblöcke
+    Namenszeile Namenszeilen Punkte Punktefeld Punktefelder Punkteblöcke Lernwörter
+    Rechnen Rechenblöcke
     Form Formen Formel Formeln Tabelle Tabellen""".split()  # noqa: SIM905 (a word list reads better than a literal)
 )
 

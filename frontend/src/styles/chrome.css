@@ -47,7 +47,20 @@ dialog.variants label { display: inline-flex; align-items: center; gap: 6px; mar
 /* The dialog lies in the bar, whose rule for the title's field would make each box 80px wide. */
 dialog.variants input { min-width: 0; margin: 0; }
 dialog.variants .preview {
-  display: flex; gap: 12px; height: 320px; overflow: auto; margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 8px;
+  display: flex; gap: 12px; height: 360px; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 8px;
+}
+/* The download window: the preview on the left, the choices on the right; one under the other where it is narrow. */
+dialog.variants { width: min(820px, calc(100vw - 24px)); }
+dialog.variants .sides { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; }
+dialog.variants .choices > fieldset:first-child { margin-top: 0; }
+dialog.variants .choices .sw { margin-top: 14px; }
+dialog.variants .named { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: 14px 0 0; }
+dialog.variants .named span { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+dialog.variants .named input { flex: 1; max-width: none; padding: 0 8px; border-color: var(--line); background: var(--field); font-weight: 400; }
+dialog.variants fieldset:disabled { opacity: .5; }
+@media (max-width: 700px) {
+  dialog.variants .sides { grid-template-columns: minmax(0, 1fr); }
+  dialog.variants .preview { height: 220px; }
 }
 /* A page keeps the size the preview gave it: the row never squeezes it narrower. */
 dialog.variants .preview > .paper { flex: none; }
@@ -58,6 +71,16 @@ dialog.menu {
   border-radius: 8px; background: var(--raise); color: var(--ink); font-size: 13px; box-shadow: 0 6px 24px rgb(0 0 0 / .18);
 }
 dialog.menu::backdrop { background: none; }
+/* The grid and the guide lines, beside the zoom: a list as the menus are, with the panel's controls in it. */
+dialog.raster {
+  position: fixed; inset: auto; margin: 0; width: 264px; max-width: none; padding: 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--raise); color: var(--ink); font-size: 13px; box-shadow: 0 6px 24px rgb(0 0 0 / .18);
+}
+dialog.raster::backdrop { background: none; }
+dialog.raster h2 { margin: 0; padding: 12px 0 8px; font: 500 11px/1 var(--ui); letter-spacing: .04em; text-transform: uppercase; color: var(--faint); }
+dialog.raster .acts { margin-bottom: 8px; }
+dialog.raster button.wide { margin-top: 0; }
+dialog.raster .hint { margin: 10px 0 0; font-size: 12px; }
 dialog.menu button {
   display: flex; width: 100%; min-height: var(--ctl); padding: 0 8px; border: 0; border-radius: 5px; background: none; font-weight: 400;
   justify-content: flex-start; gap: 8px; transform: none; white-space: nowrap;
@@ -92,3 +115,57 @@ nav a.brand { margin-right: auto; padding-left: 0; background: none; }
   nav a { padding-inline: 8px; }
 }
 main { flex: 1; width: 100%; max-width: 680px; margin: 0 auto; padding: 32px 16px 48px; }
+.thanks { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 0 8px; text-align: center; }
+.thanks .check { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 32px; }
+.thanks p { margin: 0; font-size: 1.25em; font-weight: 600; }
+/* The library "Mathe-Blöcke": a field over the sheet, the search box on top and the cards below it, which scroll. */
+dialog.library {
+  position: fixed; inset: auto; margin: 0; width: min(620px, calc(100vw - 16px)); max-width: none; max-height: min(640px, calc(100vh - 16px)); padding: 0;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--raise); color: var(--ink); font-size: 13px; box-shadow: 0 6px 24px rgb(0 0 0 / .18);
+}
+dialog.library[open] { display: flex; flex-direction: column; }
+dialog.library::backdrop { background: none; }
+dialog.library .find { display: flex; align-items: center; gap: 8px; margin: 10px 12px 4px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--faint); }
+dialog.library .find:focus-within { border-color: var(--accent); }
+dialog.library .find input { flex: 1; min-width: 0; min-height: var(--ctl); padding: 0; border: 0; outline: 0; box-shadow: none; background: none; color: var(--ink); font: inherit; }
+dialog.library .shelf { overflow-y: auto; padding: 0 12px 12px; }
+/* The tools that are no cards, before the first group: a row of buttons a finger hits. */
+dialog.library .lead { display: flex; gap: 8px; margin-top: 8px; }
+dialog.library .lead button { flex: 1; min-height: 44px; gap: 8px; font-weight: 500; }
+dialog.library h3 { margin: 12px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); }
+dialog.library .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
+dialog.library .card {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: none;
+  color: inherit; font: inherit; text-align: center; cursor: pointer;
+}
+dialog.library .card:hover { background: var(--accent-soft); }
+dialog.library .card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* The picture stands in the middle of its room, on white as on paper; a press on it is the card's. */
+dialog.library .pic { display: block; flex: none; margin: auto 0; overflow: hidden; border-radius: 2px; background: #fff; pointer-events: none; }
+dialog.library .card > span:last-child { margin-top: auto; }
+dialog.library .cards { grid-auto-rows: 116px; }
+dialog.library .none { margin: 24px 0 12px; text-align: center; color: var(--faint); }
+/* The chooser of "Neues Blatt": the filters on top, then a card for the empty sheet and one for each template. */
+dialog.chooser {
+  width: min(820px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--bg); color: var(--ink); text-align: left;
+}
+dialog.chooser[open] { display: flex; flex-direction: column; }
+dialog.chooser::backdrop { background: rgba(0, 0, 0, .4); }
+dialog.chooser h1 { margin: 0 0 12px; font-size: 1.15rem; }
+dialog.chooser .seg { align-self: flex-start; }
+dialog.chooser .seg button { padding: 0 12px; }
+dialog.chooser .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: max-content; gap: 12px; align-items: start; margin-top: 16px; padding: 2px; overflow-y: auto; }
+dialog.chooser .tile {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; height: auto; padding: 8px; border: 1px solid var(--line); border-radius: 8px;
+  background: none; color: inherit; font: inherit; font-size: 13px; text-align: center; cursor: pointer;
+}
+dialog.chooser .tile:hover { background: var(--accent-soft); border-color: var(--accent); }
+dialog.chooser .tile small { color: var(--muted); font-size: 11px; }
+/* An own template has its delete button at the card's corner. */
+dialog.chooser .own { position: relative; display: grid; }
+dialog.chooser .own .ib { position: absolute; top: 6px; right: 6px; background: var(--raise); border: 1px solid var(--line); }
+dialog.chooser .pic { display: block; flex: none; width: 132px; overflow: hidden; border: 1px solid var(--line); border-radius: 2px; background: #fff; pointer-events: none; }
+dialog.chooser .pic.blank { display: grid; place-items: center; height: 187px; color: #999; }
+dialog.chooser .lead { margin: 12px 0 0; }
+dialog.chooser .row { display: flex; justify-content: flex-end; margin-top: 16px; }

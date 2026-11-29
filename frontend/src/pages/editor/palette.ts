@@ -104,6 +104,7 @@ export const NAMES: Record<Block["type"], string> = {
   zehnerfeld: "Zehnerfeld",
   stellenwertbild: "Stellenwert-Bild",
   zahlzerlegung: "Zahlzerlegung",
+  stellenwerttafel: "Stellenwerttafel",
   textaufgabe: "Textaufgabe",
   rechendreieck: "Rechendreieck",
   zahlenstrahl: "Zahlenstrahl",
@@ -115,7 +116,7 @@ export const NAMES: Record<Block["type"], string> = {
   uhr: "Uhr",
   selbstkontrolle: "Selbstkontrolle",
   name: "Namenszeile",
-  points: "Punkte",
+  points: "Punktefeld",
   maths: "Rechnen",
   formula: "Formel",
   shape: "Form",
@@ -141,6 +142,7 @@ export const PLURALS: Record<Block["type"], string> = {
   zehnerfeld: "Zehnerfelder",
   stellenwertbild: "Stellenwert-Bilder",
   zahlzerlegung: "Zahlzerlegungen",
+  stellenwerttafel: "Stellenwerttafeln",
   textaufgabe: "Textaufgaben",
   rechendreieck: "Rechendreiecke",
   zahlenstrahl: "Zahlenstrahlen",
@@ -175,7 +177,8 @@ export function pickName(sel: Block[], blocks: Block[]): string {
   return loose.every((b) => b.type === type) ? `${loose.length} ${PLURALS[type] ?? "Blöcke"}` : `${loose.length} Blöcke`;
 }
 // The right panel's tabs.
-export const TABS = ["Format", "Ansicht", "Lernwörter"];
+// The right panel: what is picked, and what holds for the whole sheet.
+export const TABS = ["Auswahl", "Blatt"];
 export const whenTurned = (heard: () => void) => {
   DRAWERS.addEventListener("change", heard);
   return () => DRAWERS.removeEventListener("change", heard);
@@ -245,7 +248,8 @@ export const deadMark = (e: KeyboardEvent) =>
 
 // The print variants opened in an editor loaded anew: the dialog's choice as it was, and the press that loaded it.
 // `print` prints at once, Lösungen where true; `newer` says that a newer version was loaded for it.
-export type Opened = { count: number; letters: boolean; print?: boolean; newer?: boolean };
+// What the download window holds when the editor shows a newer sheet under it: its choices, and the press that waits.
+export type Opened = { count: number; letters: boolean; format?: "pdf" | "docx" | "pptx"; solved?: boolean; print?: boolean; newer?: boolean };
 
 // The clash bar. A PDF pressed in the clash adds its own sentence to it.
 export const CLASH_BAR = "Dieses Blatt wurde in einem anderen Fenster oder auf einem anderen Gerät geändert. Wähle, welche Version gilt.";

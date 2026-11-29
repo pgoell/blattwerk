@@ -9,11 +9,14 @@ from ui import (
     TABLE,
     TEXT,
     at,
+    blatt,
     box,
     expect_picked,
+    knob,
     maths,
     pick,
     picture,
+    raster,
     saved,
     upload,
     user,
@@ -190,9 +193,9 @@ def work(page, how, label, nth=0):
             control.evaluate(SAME)
     else:
         scope = page.locator("header, .dock" if how == "bar" else ".panel")
-        scope.get_by_role("button", name=label, exact=True).nth(nth).click()
+        knob(scope, label).nth(nth).click()
         if how == "twice":
-            scope.get_by_role("button", name="Fertig", exact=True).click()
+            knob(scope, "Fertig").click()
 
 
 def steps(page):
@@ -247,18 +250,17 @@ def test_the_last_row_of_a_ruling_stays_with_no_undo_step(editor):
 def test_the_view_set_as_it_is_adds_no_undo_step(editor, own):
     page = editor(box("a", "text", TEXT))
     panel = page.locator(".panel")
-    page.get_by_role("tab", name="Ansicht").click()
+    blatt(page)
     if own:
-        panel.get_by_role("button", name="Nur diese Seite").click()
         # The page's format, then its grid.
-        for nth in (0, 1):
-            panel.get_by_role("button", name="Wie Blatt").nth(nth).click()
+        panel.get_by_role("button", name="Nur diese Seite").click()
+        panel.get_by_role("button", name="Wie Blatt").click()
+        raster(page).get_by_role("button", name="Wie Blatt").click()
     else:
-        # Two buttons read Aus: the Raster's and the Seitenzahlen' (#88). Both are set as they are.
+        # The Raster is set as it is. The Seitenzahlen are a switch, which has no press that changes nothing.
         for name in ("Alle Seiten", "Hoch"):
-            panel.get_by_role("button", name=name, exact=True).click()
-        panel.get_by_role("button", name="Aus", exact=True).first.click()
-        panel.get_by_role("group", name="Seitenzahlen").get_by_role("button", name="Aus").click()
+            knob(panel, name).click()
+        knob(raster(page), "Aus").click()
     expect(page.get_by_label("Rückgängig", exact=True)).to_be_disabled()
     expect(page.locator("header [role=status]")).to_have_text("Gespeichert")
 
@@ -306,7 +308,7 @@ def put(page, label, to):
     """Sets a control of the panel, each time with a press of its own. Gives what it then shows."""
     if label is None:
         name, nth = to
-        button = page.locator(".panel").get_by_role("button", name=name, exact=True).nth(nth)
+        button = knob(page.locator(".panel"), name).nth(nth)
         button.click()
         expect(button).to_have_class("on")
         return None

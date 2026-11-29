@@ -391,6 +391,18 @@
               "if": {
                 "properties": {
                   "type": {
+                    "const": "stellenwerttafel"
+                  }
+                }
+              },
+              "then": {
+                "$ref": "#/definitions/StellenwerttafelBlock"
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
                     "const": "zahlenstrahl"
                   }
                 }
@@ -549,6 +561,7 @@
                 "zehnerfeld",
                 "stellenwertbild",
                 "zahlzerlegung",
+                "stellenwerttafel",
                 "zahlenstrahl",
                 "hunderterfeld",
                 "uhr",
@@ -688,6 +701,47 @@
             "either"
           ],
           "type": "string"
+        },
+        "CellLook": {
+          "anyOf": [
+            {
+              "properties": {
+                "bold": {
+                  "description": "True makes this cell's text bold, false makes it plain, also in a Kopfzeile. Left out, the table's setting.",
+                  "type": "boolean"
+                },
+                "fill": {
+                  "description": "Background colour of this cell, as a hex colour such as \"#ffe680\". Left out, the cell has no background.",
+                  "type": "string"
+                },
+                "font": {
+                  "$ref": "#/definitions/Font",
+                  "description": "Font of this cell's text. Left out, the table's font."
+                },
+                "italic": {
+                  "description": "True makes this cell's text italic. Left out, upright.",
+                  "type": "boolean"
+                },
+                "pad": {
+                  "$ref": "#/definitions/Pad",
+                  "description": "The room between this cell's lines and its text, in mm, as [top, right, bottom, left], each from 0 to 20. Left out, the usual room, which grows with the font size."
+                },
+                "size": {
+                  "description": "Font size of this cell's text, in pt. Left out, the table's size.",
+                  "minimum": 1,
+                  "type": "number"
+                },
+                "underline": {
+                  "description": "True underlines this cell's text. Left out, no underline.",
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "ChartAxes": {
           "enum": [
@@ -2375,6 +2429,15 @@
           ],
           "type": "string"
         },
+        "Looks": {
+          "items": {
+            "items": {
+              "$ref": "#/definitions/CellLook"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
         "MagischesQuadratBlock": {
           "properties": {
             "angle": {
@@ -3398,6 +3461,29 @@
           },
           "maxItems": 3,
           "minItems": 3,
+          "type": "array"
+        },
+        "Pad": {
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "title": "top",
+              "type": "number"
+            },
+            {
+              "title": "right",
+              "type": "number"
+            },
+            {
+              "title": "bottom",
+              "type": "number"
+            },
+            {
+              "title": "left",
+              "type": "number"
+            }
+          ],
           "type": "array"
         },
         "Page": {
@@ -5326,6 +5412,147 @@
           "minItems": 2,
           "type": "array"
         },
+        "StellenwerttafelBlock": {
+          "properties": {
+            "angle": {
+              "description": "Turn of the block about its centre, in degrees clockwise. 0 is upright, 90 a quarter turn. Absent means 0.",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            "flipX": {
+              "description": "True mirrors the block from left to right inside its box, so a picture or a symbol faces the other way. Absent means not mirrored.",
+              "type": "boolean"
+            },
+            "flipY": {
+              "description": "True mirrors the block from top to bottom inside its box. Absent means not mirrored.",
+              "type": "boolean"
+            },
+            "group": {
+              "description": "The ids of the groups the block belongs to, the outermost group first. Absent when the block is in no group.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "h": {
+              "description": "Height of the block in mm, before any turn.",
+              "type": "number"
+            },
+            "id": {
+              "description": "Unique id of the block on its sheet.",
+              "type": "string"
+            },
+            "keep": {
+              "description": "True keeps the width in proportion to the height when the block is resized, as PowerPoint's Lock aspect ratio does. Absent means off.",
+              "type": "boolean"
+            },
+            "locked": {
+              "description": "True when the block is locked, so the editor does not move, resize or turn it. Absent means not locked.",
+              "type": "boolean"
+            },
+            "mark": {
+              "description": "Numbering printed before the block on paper, such as \"1.\", \"a)\" or \"(1)\", or a symbol's code. Absent means none.",
+              "type": "string"
+            },
+            "props": {
+              "$ref": "#/definitions/StellenwerttafelProps",
+              "description": "The Stellenwerttafel tasks: tables of Plättchen (dots) in the columns of H, Z and E (or T, H, Z and E) with the number to write, the number with the dots to lay, or one dot to move to another column with every number that makes; Zahlenraum, Aufgabentyp, Plättchen, Leere Stellen, the numbers typed in."
+            },
+            "type": {
+              "const": "stellenwerttafel",
+              "type": "string"
+            },
+            "w": {
+              "description": "Width of the block in mm, before any turn.",
+              "type": "number"
+            },
+            "x": {
+              "description": "Distance in mm from the left edge of the page to the left edge of the block, before any turn. The page is 210 mm wide upright.",
+              "type": "number"
+            },
+            "y": {
+              "description": "Distance in mm from the top edge of the page to the top edge of the block, before any turn. The page is 297 mm tall upright.",
+              "type": "number"
+            },
+            "z": {
+              "description": "Stacking order on the page: a block with a higher z lies over one with a lower z.",
+              "type": "number"
+            }
+          },
+          "required": [
+            "h",
+            "id",
+            "locked",
+            "props",
+            "type",
+            "w",
+            "x",
+            "y",
+            "z"
+          ],
+          "type": "object"
+        },
+        "StellenwerttafelProps": {
+          "properties": {
+            "columns": {
+              "description": "Number of tasks per row. Default 2.",
+              "maximum": 4,
+              "minimum": 1,
+              "type": "number"
+            },
+            "count": {
+              "description": "Number of tasks (tables) on the sheet, side by side in rows of `columns`. Default 4.",
+              "maximum": 12,
+              "minimum": 1,
+              "type": "number"
+            },
+            "dots": {
+              "description": "Plättchen: the most dots of one task (the sum of its digits), 1 to 36, so tasks like \"lege Zahlen mit höchstens 4 Plättchen\" stay in range. Default 9.",
+              "maximum": 36,
+              "minimum": 1,
+              "type": "number"
+            },
+            "max": {
+              "description": "The Zahlenraum: 1000 (columns H Z E, numbers 1 to 999) or 10000 (columns T H Z E, numbers 1 to 9999). Default 1000.",
+              "type": "number"
+            },
+            "seed": {
+              "description": "Seed for the random numbers. The same seed always gives the same tasks.",
+              "type": "number"
+            },
+            "task": {
+              "description": "The Aufgabentyp: \"read\" the table shows the dots (Plättchen) and the pupil writes the number; \"lay\" the number shows and the pupil draws its dots in the empty table; \"move\" the table shows the dots, the pupil moves one dot to another column and writes every number that makes (the answer key lists them all). Default \"read\".",
+              "enum": [
+                "read",
+                "lay",
+                "move"
+              ],
+              "type": "string"
+            },
+            "typed": {
+              "description": "Numbers the teacher typed. Each entry is [task index from 0, number 0 to 9999]. A typed number wins over the seed and may have empty columns (306) whatever `zero` says; one outside the Zahlenraum, with more dots than `dots`, or with no move in \"move\" gives an empty task and a hint in the editor.",
+              "items": {
+                "$ref": "#/definitions/StellenwerttafelTyped"
+              },
+              "type": "array"
+            },
+            "zero": {
+              "description": "Leere Stellen: false every column holds at least one dot (no digit 0); true a column may be empty (306, 45). Default false.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "StellenwerttafelTyped": {
+          "description": "A number the teacher typed: the task's index (from 0) and the number (0 to 9999; one that does not fit the settings gives an empty task).",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
         "SuchselBlock": {
           "properties": {
             "angle": {
@@ -5418,6 +5645,10 @@
               "maximum": 20,
               "minimum": 6,
               "type": "number"
+            },
+            "list": {
+              "description": "True makes the grid hide the sheet's words to learn (Lernwörter) and follow them when they change. Its own `words` stay as they are and are not shown.",
+              "type": "boolean"
             },
             "rows": {
               "description": "Number of squares down the grid.",
@@ -5672,6 +5903,10 @@
                   "maximum": 3,
                   "minimum": 0.25,
                   "type": "number"
+                },
+                "looks": {
+                  "$ref": "#/definitions/Looks",
+                  "description": "The look of single cells, as looks[row][column] like cells: each null or an object with font, size, bold, italic and underline, whose keys win over the table's font, size and Kopfzeile, and with fill (the cell's background as a hex colour such as \"#ffe680\") and pad (its padding in mm as [top, right, bottom, left]). Left out, every cell takes the table's look."
                 },
                 "marks": {
                   "$ref": "#/definitions/LetterMarks",
@@ -7389,7 +7624,7 @@
               "type": "number"
             },
             "task": {
-              "description": "The Aufgabentyp: \"split\" the number shows and the pupil writes its place values (348 = __ + __ + __; a typed number with a 0 place keeps that gap and the key writes 0, 306 = 300 + 0 + 6); \"join\" the place values show in order and the pupil writes the number (400 + 30 + 5 = __); \"shuffled\" the place values show out of order (8 + 400 + 50 = __); \"places\" the digits show with the place letters, a place with 0 left out, every second task out of order (3 H 7 Z 2 E = __, 8 Z 4 H = __); \"gap\" one place value is missing (600 + __ + 4 = 674); \"zero\" numbers with a 0 in a place, the pupil writes every digit (506 = __ H __ Z __ E); \"bundle\" one place has more than 9 (4 H 12 Z 3 E = __). Every gap has the same width; the answer key fills them in. Default \"split\".",
+              "description": "The Aufgabentyp: \"split\" the number shows and the pupil writes its place values (348 = __ + __ + __; a typed number with a 0 place keeps that gap and the key writes 0, 306 = 300 + 0 + 6); \"join\" the place values show in order and the pupil writes the number (400 + 30 + 5 = __); \"shuffled\" the place values show out of order (8 + 400 + 50 = __); a typed number with a 0 place shows that place as 0 in \"join\", \"shuffled\" and \"gap\" (300 + 0 + 6 = __), and the gap of \"gap\" is never the 0; \"places\" the digits show with the place letters, a place with 0 left out, every second task out of order (3 H 7 Z 2 E = __, 8 Z 4 H = __); \"gap\" one place value is missing (600 + __ + 4 = 674); \"zero\" numbers with a 0 in a place, the pupil writes every digit (506 = __ H __ Z __ E); \"bundle\" one place has more than 9 (4 H 12 Z 3 E = __). Every gap has the same width; the answer key fills them in. Default \"split\".",
               "enum": [
                 "split",
                 "join",
@@ -8383,6 +8618,10 @@
                   "minimum": 0.25,
                   "type": "number"
                 },
+                "looks": {
+                  "$ref": "#/definitions/Looks",
+                  "description": "The look of single cells, as looks[row][column] like cells: each null or an object with font, size, bold, italic and underline, whose keys win over the table's font, size and Kopfzeile, and with fill (the cell's background as a hex colour such as \"#ffe680\") and pad (its padding in mm as [top, right, bottom, left]). Left out, every cell takes the table's look."
+                },
                 "marks": {
                   "$ref": "#/definitions/LetterMarks",
                   "description": "Colours letters by kind: the vowels a, e, i, o, u, the umlauts ä, ö, ü, the other letters, the first or last letter of a word, and up to three letter groups such as \"sch\". Absent means no letters are coloured this way. Punctuation is not coloured."
@@ -8485,6 +8724,9 @@
               "$ref": "#/definitions/ZahlzerlegungProps"
             },
             {
+              "$ref": "#/definitions/StellenwerttafelProps"
+            },
+            {
               "$ref": "#/definitions/ZahlenstrahlProps"
             },
             {
@@ -8547,6 +8789,7 @@
             "zehnerfeld",
             "stellenwertbild",
             "zahlzerlegung",
+            "stellenwerttafel",
             "zahlenstrahl",
             "hunderterfeld",
             "uhr",
@@ -9164,6 +9407,18 @@
               "if": {
                 "properties": {
                   "type": {
+                    "const": "stellenwerttafel"
+                  }
+                }
+              },
+              "then": {
+                "$ref": "#/definitions/StellenwerttafelBlock"
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
                     "const": "zahlenstrahl"
                   }
                 }
@@ -9322,6 +9577,7 @@
                 "zehnerfeld",
                 "stellenwertbild",
                 "zahlzerlegung",
+                "stellenwerttafel",
                 "zahlenstrahl",
                 "hunderterfeld",
                 "uhr",
@@ -9461,6 +9717,47 @@
             "either"
           ],
           "type": "string"
+        },
+        "CellLook": {
+          "anyOf": [
+            {
+              "properties": {
+                "bold": {
+                  "description": "True makes this cell's text bold, false makes it plain, also in a Kopfzeile. Left out, the table's setting.",
+                  "type": "boolean"
+                },
+                "fill": {
+                  "description": "Background colour of this cell, as a hex colour such as \"#ffe680\". Left out, the cell has no background.",
+                  "type": "string"
+                },
+                "font": {
+                  "$ref": "#/definitions/Font",
+                  "description": "Font of this cell's text. Left out, the table's font."
+                },
+                "italic": {
+                  "description": "True makes this cell's text italic. Left out, upright.",
+                  "type": "boolean"
+                },
+                "pad": {
+                  "$ref": "#/definitions/Pad",
+                  "description": "The room between this cell's lines and its text, in mm, as [top, right, bottom, left], each from 0 to 20. Left out, the usual room, which grows with the font size."
+                },
+                "size": {
+                  "description": "Font size of this cell's text, in pt. Left out, the table's size.",
+                  "minimum": 1,
+                  "type": "number"
+                },
+                "underline": {
+                  "description": "True underlines this cell's text. Left out, no underline.",
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "ChartAxes": {
           "enum": [
@@ -11212,6 +11509,15 @@
           ],
           "type": "string"
         },
+        "Looks": {
+          "items": {
+            "items": {
+              "$ref": "#/definitions/CellLook"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
         "MagischesQuadratBlock": {
           "properties": {
             "angle": {
@@ -12279,6 +12585,29 @@
           },
           "maxItems": 3,
           "minItems": 3,
+          "type": "array"
+        },
+        "Pad": {
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "title": "top",
+              "type": "number"
+            },
+            {
+              "title": "right",
+              "type": "number"
+            },
+            {
+              "title": "bottom",
+              "type": "number"
+            },
+            {
+              "title": "left",
+              "type": "number"
+            }
+          ],
           "type": "array"
         },
         "Page": {
@@ -14271,6 +14600,156 @@
           "minItems": 2,
           "type": "array"
         },
+        "StellenwerttafelBlock": {
+          "properties": {
+            "angle": {
+              "description": "Turn of the block about its centre, in degrees clockwise. 0 is upright, 90 a quarter turn. Absent means 0.",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            "flipX": {
+              "description": "True mirrors the block from left to right inside its box, so a picture or a symbol faces the other way. Absent means not mirrored.",
+              "type": "boolean"
+            },
+            "flipY": {
+              "description": "True mirrors the block from top to bottom inside its box. Absent means not mirrored.",
+              "type": "boolean"
+            },
+            "group": {
+              "description": "The ids of the groups the block belongs to, the outermost group first. Absent when the block is in no group.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "h": {
+              "description": "Height of the block in mm, before any turn.",
+              "type": "number"
+            },
+            "id": {
+              "description": "Unique id of the block on its sheet.",
+              "type": "string"
+            },
+            "keep": {
+              "description": "True keeps the width in proportion to the height when the block is resized, as PowerPoint's Lock aspect ratio does. Absent means off.",
+              "type": "boolean"
+            },
+            "locked": {
+              "description": "True when the block is locked, so the editor does not move, resize or turn it. Absent means not locked.",
+              "type": "boolean"
+            },
+            "mark": {
+              "description": "Numbering printed before the block on paper, such as \"1.\", \"a)\" or \"(1)\", or a symbol's code. Absent means none.",
+              "type": "string"
+            },
+            "props": {
+              "$ref": "#/definitions/StellenwerttafelProps",
+              "description": "The Stellenwerttafel tasks: tables of Plättchen (dots) in the columns of H, Z and E (or T, H, Z and E) with the number to write, the number with the dots to lay, or one dot to move to another column with every number that makes; Zahlenraum, Aufgabentyp, Plättchen, Leere Stellen, the numbers typed in."
+            },
+            "type": {
+              "const": "stellenwerttafel",
+              "type": "string"
+            },
+            "w": {
+              "description": "Width of the block in mm, before any turn.",
+              "type": "number"
+            },
+            "x": {
+              "description": "Distance in mm from the left edge of the page to the left edge of the block, before any turn. The page is 210 mm wide upright.",
+              "type": "number"
+            },
+            "y": {
+              "description": "Distance in mm from the top edge of the page to the top edge of the block, before any turn. The page is 297 mm tall upright.",
+              "type": "number"
+            },
+            "z": {
+              "description": "Stacking order on the page: a block with a higher z lies over one with a lower z.",
+              "type": "number"
+            }
+          },
+          "required": [
+            "h",
+            "id",
+            "locked",
+            "props",
+            "type",
+            "w",
+            "x",
+            "y",
+            "z"
+          ],
+          "type": "object"
+        },
+        "StellenwerttafelProps": {
+          "properties": {
+            "columns": {
+              "description": "Number of tasks per row. Default 2.",
+              "maximum": 4,
+              "minimum": 1,
+              "type": "number"
+            },
+            "count": {
+              "description": "Number of tasks (tables) on the sheet, side by side in rows of `columns`. Default 4.",
+              "maximum": 12,
+              "minimum": 1,
+              "type": "number"
+            },
+            "dots": {
+              "description": "Plättchen: the most dots of one task (the sum of its digits), 1 to 36, so tasks like \"lege Zahlen mit höchstens 4 Plättchen\" stay in range. Default 9.",
+              "maximum": 36,
+              "minimum": 1,
+              "type": "number"
+            },
+            "max": {
+              "description": "The Zahlenraum: 1000 (columns H Z E, numbers 1 to 999) or 10000 (columns T H Z E, numbers 1 to 9999). Default 1000.",
+              "type": "number"
+            },
+            "seed": {
+              "description": "Seed for the random numbers. The same seed always gives the same tasks.",
+              "type": "number"
+            },
+            "task": {
+              "description": "The Aufgabentyp: \"read\" the table shows the dots (Plättchen) and the pupil writes the number; \"lay\" the number shows and the pupil draws its dots in the empty table; \"move\" the table shows the dots, the pupil moves one dot to another column and writes every number that makes (the answer key lists them all). Default \"read\".",
+              "enum": [
+                "read",
+                "lay",
+                "move"
+              ],
+              "type": "string"
+            },
+            "typed": {
+              "description": "Numbers the teacher typed. Each entry is [task index from 0, number 0 to 9999]. A typed number wins over the seed and may have empty columns (306) whatever `zero` says; one outside the Zahlenraum, with more dots than `dots`, or with no move in \"move\" gives an empty task and a hint in the editor.",
+              "items": {
+                "$ref": "#/definitions/StellenwerttafelTyped"
+              },
+              "type": "array"
+            },
+            "zero": {
+              "description": "Leere Stellen: false every column holds at least one dot (no digit 0); true a column may be empty (306, 45). Default false.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "count",
+            "columns",
+            "max",
+            "task",
+            "dots",
+            "zero",
+            "seed"
+          ],
+          "type": "object"
+        },
+        "StellenwerttafelTyped": {
+          "description": "A number the teacher typed: the task's index (from 0) and the number (0 to 9999; one that does not fit the settings gives an empty task).",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
         "SuchselBlock": {
           "properties": {
             "angle": {
@@ -14363,6 +14842,10 @@
               "maximum": 20,
               "minimum": 6,
               "type": "number"
+            },
+            "list": {
+              "description": "True makes the grid hide the sheet's words to learn (Lernwörter) and follow them when they change. Its own `words` stay as they are and are not shown.",
+              "type": "boolean"
             },
             "rows": {
               "description": "Number of squares down the grid.",
@@ -14627,6 +15110,10 @@
                   "maximum": 3,
                   "minimum": 0.25,
                   "type": "number"
+                },
+                "looks": {
+                  "$ref": "#/definitions/Looks",
+                  "description": "The look of single cells, as looks[row][column] like cells: each null or an object with font, size, bold, italic and underline, whose keys win over the table's font, size and Kopfzeile, and with fill (the cell's background as a hex colour such as \"#ffe680\") and pad (its padding in mm as [top, right, bottom, left]). Left out, every cell takes the table's look."
                 },
                 "marks": {
                   "$ref": "#/definitions/LetterMarks",
@@ -16422,7 +16909,7 @@
               "type": "number"
             },
             "task": {
-              "description": "The Aufgabentyp: \"split\" the number shows and the pupil writes its place values (348 = __ + __ + __; a typed number with a 0 place keeps that gap and the key writes 0, 306 = 300 + 0 + 6); \"join\" the place values show in order and the pupil writes the number (400 + 30 + 5 = __); \"shuffled\" the place values show out of order (8 + 400 + 50 = __); \"places\" the digits show with the place letters, a place with 0 left out, every second task out of order (3 H 7 Z 2 E = __, 8 Z 4 H = __); \"gap\" one place value is missing (600 + __ + 4 = 674); \"zero\" numbers with a 0 in a place, the pupil writes every digit (506 = __ H __ Z __ E); \"bundle\" one place has more than 9 (4 H 12 Z 3 E = __). Every gap has the same width; the answer key fills them in. Default \"split\".",
+              "description": "The Aufgabentyp: \"split\" the number shows and the pupil writes its place values (348 = __ + __ + __; a typed number with a 0 place keeps that gap and the key writes 0, 306 = 300 + 0 + 6); \"join\" the place values show in order and the pupil writes the number (400 + 30 + 5 = __); \"shuffled\" the place values show out of order (8 + 400 + 50 = __); a typed number with a 0 place shows that place as 0 in \"join\", \"shuffled\" and \"gap\" (300 + 0 + 6 = __), and the gap of \"gap\" is never the 0; \"places\" the digits show with the place letters, a place with 0 left out, every second task out of order (3 H 7 Z 2 E = __, 8 Z 4 H = __); \"gap\" one place value is missing (600 + __ + 4 = 674); \"zero\" numbers with a 0 in a place, the pupil writes every digit (506 = __ H __ Z __ E); \"bundle\" one place has more than 9 (4 H 12 Z 3 E = __). Every gap has the same width; the answer key fills them in. Default \"split\".",
               "enum": [
                 "split",
                 "join",
@@ -17350,6 +17837,18 @@
               "if": {
                 "properties": {
                   "type": {
+                    "const": "stellenwerttafel"
+                  }
+                }
+              },
+              "then": {
+                "$ref": "#/definitions/StellenwerttafelBlock"
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
                     "const": "zahlenstrahl"
                   }
                 }
@@ -17508,6 +18007,7 @@
                 "zehnerfeld",
                 "stellenwertbild",
                 "zahlzerlegung",
+                "stellenwerttafel",
                 "zahlenstrahl",
                 "hunderterfeld",
                 "uhr",
@@ -17647,6 +18147,47 @@
             "either"
           ],
           "type": "string"
+        },
+        "CellLook": {
+          "anyOf": [
+            {
+              "properties": {
+                "bold": {
+                  "description": "True makes this cell's text bold, false makes it plain, also in a Kopfzeile. Left out, the table's setting.",
+                  "type": "boolean"
+                },
+                "fill": {
+                  "description": "Background colour of this cell, as a hex colour such as \"#ffe680\". Left out, the cell has no background.",
+                  "type": "string"
+                },
+                "font": {
+                  "$ref": "#/definitions/Font",
+                  "description": "Font of this cell's text. Left out, the table's font."
+                },
+                "italic": {
+                  "description": "True makes this cell's text italic. Left out, upright.",
+                  "type": "boolean"
+                },
+                "pad": {
+                  "$ref": "#/definitions/Pad",
+                  "description": "The room between this cell's lines and its text, in mm, as [top, right, bottom, left], each from 0 to 20. Left out, the usual room, which grows with the font size."
+                },
+                "size": {
+                  "description": "Font size of this cell's text, in pt. Left out, the table's size.",
+                  "minimum": 1,
+                  "type": "number"
+                },
+                "underline": {
+                  "description": "True underlines this cell's text. Left out, no underline.",
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "ChartAxes": {
           "enum": [
@@ -19334,6 +19875,15 @@
           ],
           "type": "string"
         },
+        "Looks": {
+          "items": {
+            "items": {
+              "$ref": "#/definitions/CellLook"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
         "MagischesQuadratBlock": {
           "properties": {
             "angle": {
@@ -20357,6 +20907,29 @@
           },
           "maxItems": 3,
           "minItems": 3,
+          "type": "array"
+        },
+        "Pad": {
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "title": "top",
+              "type": "number"
+            },
+            {
+              "title": "right",
+              "type": "number"
+            },
+            {
+              "title": "bottom",
+              "type": "number"
+            },
+            {
+              "title": "left",
+              "type": "number"
+            }
+          ],
           "type": "array"
         },
         "Page": {
@@ -22285,6 +22858,147 @@
           "minItems": 2,
           "type": "array"
         },
+        "StellenwerttafelBlock": {
+          "properties": {
+            "angle": {
+              "description": "Turn of the block about its centre, in degrees clockwise. 0 is upright, 90 a quarter turn. Absent means 0.",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            "flipX": {
+              "description": "True mirrors the block from left to right inside its box, so a picture or a symbol faces the other way. Absent means not mirrored.",
+              "type": "boolean"
+            },
+            "flipY": {
+              "description": "True mirrors the block from top to bottom inside its box. Absent means not mirrored.",
+              "type": "boolean"
+            },
+            "group": {
+              "description": "The ids of the groups the block belongs to, the outermost group first. Absent when the block is in no group.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "h": {
+              "description": "Height of the block in mm, before any turn.",
+              "type": "number"
+            },
+            "id": {
+              "description": "Unique id of the block on its sheet.",
+              "type": "string"
+            },
+            "keep": {
+              "description": "True keeps the width in proportion to the height when the block is resized, as PowerPoint's Lock aspect ratio does. Absent means off.",
+              "type": "boolean"
+            },
+            "locked": {
+              "description": "True when the block is locked, so the editor does not move, resize or turn it. Absent means not locked.",
+              "type": "boolean"
+            },
+            "mark": {
+              "description": "Numbering printed before the block on paper, such as \"1.\", \"a)\" or \"(1)\", or a symbol's code. Absent means none.",
+              "type": "string"
+            },
+            "props": {
+              "$ref": "#/definitions/StellenwerttafelProps",
+              "description": "The Stellenwerttafel tasks: tables of Plättchen (dots) in the columns of H, Z and E (or T, H, Z and E) with the number to write, the number with the dots to lay, or one dot to move to another column with every number that makes; Zahlenraum, Aufgabentyp, Plättchen, Leere Stellen, the numbers typed in."
+            },
+            "type": {
+              "const": "stellenwerttafel",
+              "type": "string"
+            },
+            "w": {
+              "description": "Width of the block in mm, before any turn.",
+              "type": "number"
+            },
+            "x": {
+              "description": "Distance in mm from the left edge of the page to the left edge of the block, before any turn. The page is 210 mm wide upright.",
+              "type": "number"
+            },
+            "y": {
+              "description": "Distance in mm from the top edge of the page to the top edge of the block, before any turn. The page is 297 mm tall upright.",
+              "type": "number"
+            },
+            "z": {
+              "description": "Stacking order on the page: a block with a higher z lies over one with a lower z.",
+              "type": "number"
+            }
+          },
+          "required": [
+            "h",
+            "id",
+            "locked",
+            "props",
+            "type",
+            "w",
+            "x",
+            "y",
+            "z"
+          ],
+          "type": "object"
+        },
+        "StellenwerttafelProps": {
+          "properties": {
+            "columns": {
+              "description": "Number of tasks per row. Default 2.",
+              "maximum": 4,
+              "minimum": 1,
+              "type": "number"
+            },
+            "count": {
+              "description": "Number of tasks (tables) on the sheet, side by side in rows of `columns`. Default 4.",
+              "maximum": 12,
+              "minimum": 1,
+              "type": "number"
+            },
+            "dots": {
+              "description": "Plättchen: the most dots of one task (the sum of its digits), 1 to 36, so tasks like \"lege Zahlen mit höchstens 4 Plättchen\" stay in range. Default 9.",
+              "maximum": 36,
+              "minimum": 1,
+              "type": "number"
+            },
+            "max": {
+              "description": "The Zahlenraum: 1000 (columns H Z E, numbers 1 to 999) or 10000 (columns T H Z E, numbers 1 to 9999). Default 1000.",
+              "type": "number"
+            },
+            "seed": {
+              "description": "Seed for the random numbers. The same seed always gives the same tasks.",
+              "type": "number"
+            },
+            "task": {
+              "description": "The Aufgabentyp: \"read\" the table shows the dots (Plättchen) and the pupil writes the number; \"lay\" the number shows and the pupil draws its dots in the empty table; \"move\" the table shows the dots, the pupil moves one dot to another column and writes every number that makes (the answer key lists them all). Default \"read\".",
+              "enum": [
+                "read",
+                "lay",
+                "move"
+              ],
+              "type": "string"
+            },
+            "typed": {
+              "description": "Numbers the teacher typed. Each entry is [task index from 0, number 0 to 9999]. A typed number wins over the seed and may have empty columns (306) whatever `zero` says; one outside the Zahlenraum, with more dots than `dots`, or with no move in \"move\" gives an empty task and a hint in the editor.",
+              "items": {
+                "$ref": "#/definitions/StellenwerttafelTyped"
+              },
+              "type": "array"
+            },
+            "zero": {
+              "description": "Leere Stellen: false every column holds at least one dot (no digit 0); true a column may be empty (306, 45). Default false.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "StellenwerttafelTyped": {
+          "description": "A number the teacher typed: the task's index (from 0) and the number (0 to 9999; one that does not fit the settings gives an empty task).",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
         "SuchselBlock": {
           "properties": {
             "angle": {
@@ -22377,6 +23091,10 @@
               "maximum": 20,
               "minimum": 6,
               "type": "number"
+            },
+            "list": {
+              "description": "True makes the grid hide the sheet's words to learn (Lernwörter) and follow them when they change. Its own `words` stay as they are and are not shown.",
+              "type": "boolean"
             },
             "rows": {
               "description": "Number of squares down the grid.",
@@ -22631,6 +23349,10 @@
                   "maximum": 3,
                   "minimum": 0.25,
                   "type": "number"
+                },
+                "looks": {
+                  "$ref": "#/definitions/Looks",
+                  "description": "The look of single cells, as looks[row][column] like cells: each null or an object with font, size, bold, italic and underline, whose keys win over the table's font, size and Kopfzeile, and with fill (the cell's background as a hex colour such as \"#ffe680\") and pad (its padding in mm as [top, right, bottom, left]). Left out, every cell takes the table's look."
                 },
                 "marks": {
                   "$ref": "#/definitions/LetterMarks",
@@ -24348,7 +25070,7 @@
               "type": "number"
             },
             "task": {
-              "description": "The Aufgabentyp: \"split\" the number shows and the pupil writes its place values (348 = __ + __ + __; a typed number with a 0 place keeps that gap and the key writes 0, 306 = 300 + 0 + 6); \"join\" the place values show in order and the pupil writes the number (400 + 30 + 5 = __); \"shuffled\" the place values show out of order (8 + 400 + 50 = __); \"places\" the digits show with the place letters, a place with 0 left out, every second task out of order (3 H 7 Z 2 E = __, 8 Z 4 H = __); \"gap\" one place value is missing (600 + __ + 4 = 674); \"zero\" numbers with a 0 in a place, the pupil writes every digit (506 = __ H __ Z __ E); \"bundle\" one place has more than 9 (4 H 12 Z 3 E = __). Every gap has the same width; the answer key fills them in. Default \"split\".",
+              "description": "The Aufgabentyp: \"split\" the number shows and the pupil writes its place values (348 = __ + __ + __; a typed number with a 0 place keeps that gap and the key writes 0, 306 = 300 + 0 + 6); \"join\" the place values show in order and the pupil writes the number (400 + 30 + 5 = __); \"shuffled\" the place values show out of order (8 + 400 + 50 = __); a typed number with a 0 place shows that place as 0 in \"join\", \"shuffled\" and \"gap\" (300 + 0 + 6 = __), and the gap of \"gap\" is never the 0; \"places\" the digits show with the place letters, a place with 0 left out, every second task out of order (3 H 7 Z 2 E = __, 8 Z 4 H = __); \"gap\" one place value is missing (600 + __ + 4 = 674); \"zero\" numbers with a 0 in a place, the pupil writes every digit (506 = __ H __ Z __ E); \"bundle\" one place has more than 9 (4 H 12 Z 3 E = __). Every gap has the same width; the answer key fills them in. Default \"split\".",
               "enum": [
                 "split",
                 "join",
@@ -25337,6 +26059,10 @@
                   "minimum": 0.25,
                   "type": "number"
                 },
+                "looks": {
+                  "$ref": "#/definitions/Looks",
+                  "description": "The look of single cells, as looks[row][column] like cells: each null or an object with font, size, bold, italic and underline, whose keys win over the table's font, size and Kopfzeile, and with fill (the cell's background as a hex colour such as \"#ffe680\") and pad (its padding in mm as [top, right, bottom, left]). Left out, every cell takes the table's look."
+                },
                 "marks": {
                   "$ref": "#/definitions/LetterMarks",
                   "description": "Colours letters by kind: the vowels a, e, i, o, u, the umlauts ä, ö, ü, the other letters, the first or last letter of a word, and up to three letter groups such as \"sch\". Absent means no letters are coloured this way. Punctuation is not coloured."
@@ -25437,6 +26163,9 @@
             },
             {
               "$ref": "#/definitions/ZahlzerlegungProps"
+            },
+            {
+              "$ref": "#/definitions/StellenwerttafelProps"
             },
             {
               "$ref": "#/definitions/ZahlenstrahlProps"

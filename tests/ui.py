@@ -32,6 +32,33 @@ from uuid import uuid4
 import uvicorn
 from fastapi.testclient import TestClient
 from playwright.sync_api import expect
+from ui_own import (
+    open_own as open_own,
+)
+from ui_own import (
+    own_field as own_field,
+)
+from ui_own import (
+    type_own as type_own,
+)
+from ui_panels import (
+    bar as bar,
+)
+from ui_panels import (
+    blatt as blatt,
+)
+from ui_panels import (
+    drawer as drawer,
+)
+from ui_panels import (
+    guide as guide,
+)
+from ui_panels import (
+    raster as raster,
+)
+from ui_panels import (
+    seiten as seiten,
+)
 from ui_touch import (
     finger as finger,
 )
@@ -220,6 +247,21 @@ def tints(page, name):
     return [tuple(found) for found in at(page, name).evaluate(TINTS)]
 
 
+def knob(scope, name):
+    """A control of this exact name that is pressed: a button, or the switch of an on/off setting."""
+    button = scope.get_by_role("button", name=name, exact=True)
+    return button.or_(scope.get_by_role("switch", name=name, exact=True))
+
+
+def expect_lit(locator, on="true"):
+    """Waits until the control shows that it is on ("true") or off ("false").
+
+    A switch says it with aria-checked, one of several choices with aria-pressed.
+    """
+    lit = f'[aria-pressed="{on}"], [role=switch][aria-checked="{on}"]'
+    expect(locator.and_(locator.page.locator(lit))).to_have_count(1)
+
+
 def pick(page, *names):
     """Selects the blocks by a click, with Shift for all after the first."""
     for i, name in enumerate(names):
@@ -227,6 +269,8 @@ def pick(page, *names):
     expect_picked(page, *names)
 
 
+# The middle of a box of a maths block on the screen: of its `data-own-box`, or of its first shape. A ring's
+# segment has its middle outside it, so the box says where its number stands.
 def picked(page):
     return page.eval_on_selector_all(".block.sel", "els => els.map((el) => el.dataset.id)")
 
@@ -354,8 +398,9 @@ def caret(page, word, offset):
 
 def saved(page, client):
     """The first page's blocks as the server holds them, once the editor has saved a change."""
-    # The editor saves 1.1 s after a change in the `editor` fixture, 2 s for a teacher.
-    expect(page.locator("header [role=status]")).to_have_text("Gespeichert", timeout=5000)
+    # The editor saves 1.1 s after a change in the `editor` fixture, 2 s for a teacher. On a machine with more
+    # workers than cores the save went out 2.5 s after a paste and its answer took 2.5 s more, so 5 s were too few.
+    expect(page.locator("header [role=status]")).to_have_text("Gespeichert", timeout=15000)
     sheet_id = page.url.rsplit("/", 1)[1]
     return client.get(f"/api/sheets/{sheet_id}").json()["doc"]["pages"][0]["blocks"]
 
@@ -387,11 +432,6 @@ def doc(page, client):
     return client.get(f"/api/sheets/{page.url.rsplit('/', 1)[1]}").json()["doc"]
 
 
-def bar(page, side):
-    """The bar's button for the panel on that side: "left" for Seiten, "right" for Format."""
-    return page.get_by_label({"left": "Seiten und Vorlagen", "right": "Format und Ansicht"}[side])
-
-
 def tool(page, label):
     """The bar's command of that name: its button or, where the bar has no room for it, its item
     in "Mehr", which this opens."""
@@ -406,16 +446,10 @@ def tool(page, label):
 
 
 def insert(page, label):
-    """Adds a maths block from the "Mathe-Blöcke" menu of the dock (or of Blattform's panel): opens
-    it and picks the item of that name."""
-    page.locator(".dock, .insert").get_by_label("Mathe-Blöcke", exact=True).click()
-    page.locator("dialog.menu").get_by_label(label, exact=True).click()
-
-
-def drawer(page, side):
-    """Opens a panel on the iPad held upright, where both start shut and lie over the sheet."""
-    bar(page, side).tap()
-    expect(bar(page, side)).to_have_attribute("aria-pressed", "true")
+    """Adds a maths block from the library "Mathe-Blöcke" of the dock (or of Blattform's panel, or
+    "Mathe" in the tablet's rail): opens it and picks the card of that name."""
+    page.locator(".dock, .insert, .rail").get_by_label(re.compile("^Mathe(-Blöcke)?$")).click()
+    page.locator("dialog.library").get_by_label(label, exact=True).click()
 
 
 def thumb(page, n):

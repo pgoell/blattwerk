@@ -1,7 +1,9 @@
 // The format panel's settings for a word search block: its words, its grid, its directions and its letters.
 import { draw } from "../bank";
-import type { SuchselBlock, SuchselProps, Ways } from "../sheet";
-import { laid, sane, type Loosen } from "../suchsel";
+import type { Doc, SuchselBlock, SuchselProps, Ways } from "../sheet";
+import { fed, laid, sane, type Loosen } from "../suchsel";
+import { WordList, type Listing } from "./format/wordlist";
+import { Switch } from "../components/Switch";
 
 const WAYS: [Ways, string][] = [
   ["across", "Nur waagerecht"],
@@ -11,25 +13,32 @@ const WAYS: [Ways, string][] = [
 ];
 const LOOSEN: Record<Loosen, string> = { size: "mehr Spalten oder Zeilen", ways: "mehr Richtungen", words: "weniger Wörtern" };
 
-export default function Suchsel({ block, words, apply }: { block: SuchselBlock; words: string[]; apply: (props: Partial<SuchselProps>, key?: string) => void }) {
-  const p = sane(block.props);
-  const made = laid(block.props);
+export default function Suchsel({ block, words, doc, listing, apply }: { block: SuchselBlock; words: string[]; doc: Doc; listing: Listing; apply: (props: Partial<SuchselProps>, key?: string) => void }) {
+  const linked = block.props.list === true;
+  const p = sane(fed(block.props, words));
+  const made = laid(p);
 
   return (
     <>
       <h2>Suchsel</h2>
-      <textarea
-        className="wordlist"
-        aria-label="Wörter des Suchsels"
-        rows={6}
-        spellCheck={false}
-        value={p.words.join("\n")}
-        onChange={(e) => apply({ words: e.target.value === "" ? [] : e.target.value.split("\n") }, "words")}
-      />
-      <p className="hint">Ein Wort pro Zeile.</p>
-      <button disabled={!words.length} onClick={() => apply({ words: [...words] })}>
-        Lernwörter übernehmen
-      </button>
+      {/* The grid hides the sheet's Lernwörter and follows them, or words of its own. Cut loose, it keeps the words
+          it showed. */}
+      <Switch label="Lernwörter des Blatts" on={linked} onChange={() => apply(linked ? { list: undefined, words: [...words] } : { list: true })} />
+      {linked ? (
+        <WordList doc={doc} listing={listing} />
+      ) : (
+        <>
+          <textarea
+            className="wordlist"
+            aria-label="Wörter des Suchsels"
+            rows={6}
+            spellCheck={false}
+            value={p.words.join("\n")}
+            onChange={(e) => apply({ words: e.target.value === "" ? [] : e.target.value.split("\n") }, "words")}
+          />
+          <p className="hint">Ein Wort pro Zeile.</p>
+        </>
+      )}
       <div className="seg">
         <button aria-label="Eine Spalte weniger" disabled={p.cols === 6} onClick={() => apply({ cols: p.cols - 1 })}>
           −
@@ -55,12 +64,8 @@ export default function Suchsel({ block, words, apply }: { block: SuchselBlock; 
           </option>
         ))}
       </select>
-      <button className={p.caps ? "on" : ""} aria-pressed={p.caps} onClick={() => apply({ caps: !p.caps })}>
-        Nur Großbuchstaben
-      </button>
-      <button className={p.umlauts ? "on" : ""} aria-pressed={p.umlauts} onClick={() => apply({ umlauts: !p.umlauts })}>
-        Umlaute und ß behalten
-      </button>
+      <Switch label="Nur Großbuchstaben" on={p.caps} onChange={() => apply({ caps: !p.caps })} />
+      <Switch label="Umlaute und ß behalten" on={p.umlauts} onChange={() => apply({ umlauts: !p.umlauts })} />
       <div className="seg">
         <button className={p.show === "words" ? "on" : ""} aria-pressed={p.show === "words"} onClick={() => apply({ show: "words" })}>
           Wörterliste

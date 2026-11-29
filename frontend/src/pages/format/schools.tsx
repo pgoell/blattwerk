@@ -20,6 +20,7 @@ import Halbschriftlich from "../Halbschriftlich";
 import Zehnerfeld from "../Zehnerfeld";
 import Stellenwertbild from "../Stellenwertbild";
 import Zahlzerlegung from "../Zahlzerlegung";
+import Stellenwerttafel from "../Stellenwerttafel";
 import Textaufgabe from "../Textaufgabe";
 import Rechendreieck from "../Rechendreieck";
 import Zahlenstrahl from "../Zahlenstrahl";
@@ -31,6 +32,7 @@ import Loesungsfeld from "../Loesungsfeld";
 import Uhr from "../Uhr";
 import Selbstkontrolle from "../Selbstkontrolle";
 import { FormulaPanel } from "./formula";
+import type { Listing } from "./wordlist";
 
 export function useSchools({
   sel, style, place, H,
@@ -87,6 +89,7 @@ export function useSchools({
   const zehn = sel.length === 1 && sel[0].type === "zehnerfeld" ? sel[0] : undefined;
   const swb = sel.length === 1 && sel[0].type === "stellenwertbild" ? sel[0] : undefined;
   const zz = sel.length === 1 && sel[0].type === "zahlzerlegung" ? sel[0] : undefined;
+  const stafel = sel.length === 1 && sel[0].type === "stellenwerttafel" ? sel[0] : undefined;
   const textaufgabe = sel.length === 1 && sel[0].type === "textaufgabe" ? sel[0] : undefined;
   const dreieck = sel.length === 1 && sel[0].type === "rechendreieck" ? sel[0] : undefined;
   const strahl = sel.length === 1 && sel[0].type === "zahlenstrahl" ? sel[0] : undefined;
@@ -106,15 +109,16 @@ export function useSchools({
     if (mathsHeight(props) !== mathsHeight(maths!.props)) place([[maths!.id, tall(maths!, mathsHeight(props))]], key);
     return true;
   };
-  return { paperHint, refusedType: refusedBlock?.type, maths, formula, suchsel, wall, haus, kette, pfeil, opfeld, rad, rtab, magisch, malq, zerl, halb, zehn, textaufgabe, dreieck, strahl, feld, brett, karo, diagramm, uhr, skb, loesung, calc, grows, swb, zz };
+  return { paperHint, refusedType: refusedBlock?.type, maths, formula, suchsel, wall, haus, kette, pfeil, opfeld, rad, rtab, magisch, malq, zerl, halb, zehn, textaufgabe, dreieck, strahl, feld, brett, karo, diagramm, uhr, skb, loesung, calc, grows, swb, zz, stafel };
 }
 
 export function SchoolPanels({
-  maths, formula, suchsel, wall, haus, kette, pfeil, opfeld, rad, rtab, magisch, malq, zerl, halb, zehn, textaufgabe, dreieck, strahl, feld, brett, karo, diagramm, uhr, skb, loesung, calc, grows, swb, zz, style, doc, words, owe, H, markEven,
+  maths, formula, suchsel, wall, haus, kette, pfeil, opfeld, rad, rtab, magisch, malq, zerl, halb, zehn, textaufgabe, dreieck, strahl, feld, brett, karo, diagramm, uhr, skb, loesung, calc, grows, swb, zz, stafel, style, doc, words, listing, owe, H, markEven,
 }: ReturnType<typeof useSchools> & {
   style: (type: Block["type"], props: object, key?: string, only?: string[]) => void;
   doc: Doc;
   words: string[];
+  listing: Listing;
   owe: (entry: Owed) => void;
   H: number;
   markEven: (on: boolean) => void;
@@ -123,7 +127,7 @@ export function SchoolPanels({
     <>
       {maths && <Maths key={maths.id} block={maths} apply={calc} foot={H} owe={owe} />}
       {formula && <FormulaPanel key={formula.id} block={formula} apply={(props, key) => style("formula", props, key)} />}
-      {suchsel && <Suchsel key={suchsel.id} block={suchsel} words={words} apply={(props, key) => style("suchsel", props, key)} />}
+      {suchsel && <Suchsel key={suchsel.id} block={suchsel} words={words} doc={doc} listing={listing} apply={(props, key) => style("suchsel", props, key)} />}
       {wall && <Zahlenmauer key={wall.id} block={wall} apply={(props, key) => grows("zahlenmauer", props, key)} />}
       {haus && <Zahlenhaus key={haus.id} block={haus} apply={(props, key) => grows("zahlenhaus", props, key)} />}
       {kette && <Zahlenkette key={kette.id} block={kette} apply={(props, key) => grows("zahlenkette", props, key)} />}
@@ -138,6 +142,7 @@ export function SchoolPanels({
       {zehn && <Zehnerfeld key={zehn.id} block={zehn} apply={(props, key) => grows("zehnerfeld", props, key)} />}
       {swb && <Stellenwertbild key={swb.id} block={swb} apply={(props, key) => grows("stellenwertbild", props, key)} />}
       {zz && <Zahlzerlegung key={zz.id} block={zz} apply={(props, key) => grows("zahlzerlegung", props, key)} />}
+      {stafel && <Stellenwerttafel key={stafel.id} block={stafel} apply={(props, key) => grows("stellenwerttafel", props, key)} />}
       {textaufgabe && <Textaufgabe key={textaufgabe.id} block={textaufgabe} apply={(props, key) => grows("textaufgabe", props, key)} />}
       {dreieck && <Rechendreieck key={dreieck.id} block={dreieck} apply={(props, key) => grows("rechendreieck", props, key)} />}
       {strahl && <Zahlenstrahl key={strahl.id} block={strahl} apply={(props, key) => style("zahlenstrahl", props, key)} />}

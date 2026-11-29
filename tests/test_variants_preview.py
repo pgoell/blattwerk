@@ -1,4 +1,4 @@
-"""The preview of "Varianten drucken" shows each page whole, not cut at the preview's edges.
+"""The preview of the download window shows each page whole, not cut at the preview's edges.
 
 The sheets here carry a wide text on each upright page, so that a page drawn too wide for its place
 shows at its right side. A Quer page is one the sheet has turned.
@@ -6,7 +6,12 @@ shows at its right side. A Quer page is one the sheet has turned.
 
 import pytest
 from playwright.sync_api import expect
-from ui import TEXT, box, user
+from ui import (
+    TEXT,
+    blatt,
+    box,
+    user,
+)
 
 UPRIGHT = 210 / 297
 QUER = 297 / 210
@@ -19,10 +24,10 @@ def wide(name, y=20):
 
 
 def open_preview(page):
-    """Opens the dialog Varianten drucken from the panel Ansicht."""
-    page.get_by_role("tab", name="Ansicht").click()
-    page.locator(".panel").get_by_role("button", name="Varianten drucken", exact=True).click()
+    """Opens the download window from the bar, with two variants."""
+    page.locator("header .top").get_by_label("Weitere Formate und Optionen", exact=True).click()
     expect(page.get_by_role("dialog")).to_be_visible()
+    page.get_by_role("radio", name="2", exact=True).check()
 
 
 @pytest.mark.parametrize(
@@ -56,7 +61,7 @@ def test_each_page_of_the_preview_shows_whole(editor, landscapes):
 # Own case: one Quer page alone shows whole too.
 def test_one_quer_page_alone_shows_whole(editor):
     page = editor(box("a", "text", {**TEXT, "text": WIDE}, x=15, y=20, w=260, h=40))
-    page.get_by_role("tab", name="Ansicht").click()
+    blatt(page)
     panel = page.locator(".panel")
     panel.get_by_role("button", name="Nur diese Seite").click()
     panel.get_by_role("button", name="Quer", exact=True).click()
