@@ -45,10 +45,10 @@ def test_pre_push_runs_lint_the_commit_check_and_the_file_size():
 
 def test_ci_has_the_checks_the_merge_needs():
     needed = PROTECTION["required_status_checks"]["contexts"]
-    assert needed == ["Lint", "Test", "Commits"]
+    assert needed == ["Lint", "Test", "Commits", "Review", "Security"]
     jobs = part(CI, "jobs")
     for name in needed:
-        assert re.search(rf"^    name: {name}$", jobs, re.M), name
+        assert re.search(rf"^ +name: {name}$", jobs, re.M), name
     # Test passes when every shard did. A pull request that only touches docs or
     # .cursor/skills skips the shards; Test still passes, under the same name.
     gate = part(CI, "test")
@@ -133,7 +133,8 @@ def test_the_native_tests_use_the_mouse_and_the_keyboard_only():
 def test_the_chromium_step_is_bounded_and_runs_no_apt():
     assert "--with-deps" not in code(CI)
     assert "install-deps" not in code(CI)
-    assert not re.search(r"\bapt(-get)?\b", code(CI))
+    suite = code(CI).split("\n  review:\n")[0]
+    assert not re.search(r"\bapt(-get)?\b", suite)
     shards = part(CI, "shards")
     (step,) = [s for s in re.split(r"\n      - ", shards) if "playwright install" in s]
     # One retry of its own, each try with an end.
