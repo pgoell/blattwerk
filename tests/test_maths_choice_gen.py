@@ -113,7 +113,10 @@ def test_every_result_is_right_and_the_gap_hides_what_is_ticked_rooms_10_20_1000
 ONE_SWITCH = st.sampled_from([{}, {"zero": False}, {"one": False}, {"distinct": True}])
 
 
-@settings(max_examples=100, deadline=1000)
+# No deadline: in a Zahlenraum of 100 an example may build its pairs anew (ten thousand for each
+# sign, about 50 ms here), and a busy CI runner has taken over a second for that (#1215).
+# pytest-timeout still ends a run that hangs.
+@settings(max_examples=100, deadline=None)
 @given(
     ops=st.sampled_from([["+"], ["-"], ["*"], ["/"]]),
     gaps=GAPS,
