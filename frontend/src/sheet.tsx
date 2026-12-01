@@ -26,4 +26,4 @@ export { splitting, useSplitter, pairOf, bowed } from "./sheet/bows";
 export { Numbers } from "./sheet/rich";
 export { subscribe, scaleOf } from "./sheet/mathsView";
 export { Draw, Mark, pageNumbersOf, folioOf, PageNumber, Paper } from "./sheet/page";
-export { score, ScoreInput } from "./sheet/score";
+export { score, shownScore, ScoreInput } from "./sheet/score";

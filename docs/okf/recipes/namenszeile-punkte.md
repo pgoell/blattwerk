@@ -4,7 +4,7 @@ title: "Namenszeile und Punkte"
 description: A heading, a name line, a text task with its points box beside it, and a total points box at the foot.
 tags: [punkte, namenszeile, klasse-1]
 covers: [text, name, points]
-generated: { by: "human:pgoell", at: 2026-11-03T05:45:00Z }
+generated: { by: "human:pgoell", at: 2026-12-01T15:37:14Z }
 ---
 
 # Namenszeile und Punkte
@@ -12,7 +12,7 @@ generated: { by: "human:pgoell", at: 2026-11-03T05:45:00Z }
 When a teacher asks for: "Ein Blatt mit Namenszeile und Punkteangabe für eine Aufgabe."
 
 * The heading is a text block at 20 pt. The name line is a name block for the pupil.
-* In the editor the points box is the button "Punktefeld" in the insert bar, group "Einfügen". Its `max` is the most points the task gives. The total box has `total` set and adds up every task box on the sheet.
+* In the editor the points box is the button "Punktefeld" in the insert bar, group "Einfügen". Its `max` is the most points the task gives, half points such as 2.5 too. The total box has `total` set and adds up every task box on the sheet.
 * See [points](../blocks/points.md) for the other props.
 
 # Doc

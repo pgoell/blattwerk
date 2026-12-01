@@ -51,7 +51,7 @@ function change(fn: (blocks: Block[]) => Block[], key?: string) {
   }
   // Adds `by` to the score of each picked score box, from its own number: the panel's field shows only the first one's.
   function bump(by: number) {
-    change((bs) => bs.map((b) => (ids.includes(b.id) && b.type === "points" ? ({ ...b, props: { ...b.props, max: Math.min(999, Math.max(1, b.props.max + by)) } } as Block) : b)));
+    change((bs) => bs.map((b) => (ids.includes(b.id) && b.type === "points" ? ({ ...b, props: { ...b.props, max: b.props.max + by > 0 ? Math.min(999, Math.round((b.props.max + by) * 100) / 100) : b.props.max } } as Block) : b)));
   }
   // The Lineatur's text: a mode links each picked Lineatur to the sheet's list, none cuts each loose with its words.
   // One step for all of them.

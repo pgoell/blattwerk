@@ -1946,7 +1946,7 @@
           "properties": {
             "max": {
               "type": "number",
-              "description": "The most points the task gives, printed in the box."
+              "description": "The most points the task gives, printed in the box: above 0 and up to 999, with halves or hundredths allowed, such as 2.5, printed with a comma as 2,5."
             },
             "total": {
               "type": "boolean",

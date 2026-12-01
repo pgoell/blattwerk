@@ -3,6 +3,7 @@
 import { GroundView } from "../ground";
 import { PT } from "../height";
 import { uploadAddress } from "../uploadAddress";
+import { shownScore } from "./score";
 import { Diagramm } from "./blocks/diagramm";
 import { Loesungsfeld } from "./blocks/loesungsfeld";
 import { Geobrett } from "./blocks/geobrett";
@@ -111,7 +112,7 @@ function drawn({ block, k, solved = false, at, reach, onSquare, children }: { bl
     return (
       <div className="points" style={{ fontSize: 12 * PT * k, lineHeight: `${2 * Math.round((block.h * k) / 2 - 1)}px` }}>
         {/* The word with its space as one piece of text, as before: the PDF sets each piece on its own. */}
-        / {children ?? block.props.max}
+        / {children ?? shownScore(block.props.max)}
         {block.props.max === 1 ? " Punkt" : " Punkte"}
       </div>
     );
