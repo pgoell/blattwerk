@@ -433,7 +433,7 @@ def test_a_pfeilbild_gets_another_seed_and_loses_its_typed_numbers():
 
 def test_issue_1137_a_seed_that_is_not_whole_still_varies():
     """#1137: the schema takes any finite seed, so B to D give a seed of 1.5 a whole seed of its own and
-    drop `typed`, as for a whole seed; a seed that is no number, or not finite, stays as stored."""
+    drop `typed`, as for a whole seed, however big; a seed that is no number, or not finite, stays as stored."""
     wall = {"base": 3, "count": 4, "columns": 2, "max": 20, "op": "+", "given": "base"}
     wall = {**wall, "empty": False, "seed": 1.5, "typed": [[0, 0, 5]]}
     doc = {"pages": [{"blocks": [{"id": "w", "type": "zahlenmauer", "props": wall}]}]}
@@ -448,3 +448,6 @@ def test_issue_1137_a_seed_that_is_not_whole_still_varies():
         kept = {**wall, "seed": odd}
         doc = {"pages": [{"blocks": [{"id": "w", "type": "zahlenmauer", "props": kept}]}]}
         assert variants.vary(doc, "B")[0]["pages"][0]["blocks"][0]["props"]["seed"] is odd
+    huge = {**wall, "seed": 10**400}
+    doc = {"pages": [{"blocks": [{"id": "w", "type": "zahlenmauer", "props": huge}]}]}
+    assert isinstance(variants.vary(doc, "B")[0]["pages"][0]["blocks"][0]["props"]["seed"], int)

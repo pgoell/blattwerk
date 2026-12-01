@@ -25,8 +25,9 @@ def whole(x) -> bool:
 
 def seeded(x) -> bool:
     """Whether a stored seed is one a variant derives from: any finite number, as the schema and
-    each block's `sane` take it, not only a whole one (#1137). The derived seed is whole."""
-    return (whole(x) or isinstance(x, float)) and math.isfinite(x)
+    each block's `sane` take it, not only a whole one (#1137). The derived seed is whole. Only a
+    float needs the finite check: an int past a float's range would overflow it."""
+    return whole(x) or (isinstance(x, float) and math.isfinite(x))
 
 
 def room(exercises: list) -> tuple[int, int]:
