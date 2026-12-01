@@ -90,13 +90,16 @@ export function TablePanel({
   const tables = sel.filter((b): b is TableBlock => b.type === "table");
   const fixed = sel.some((b) => b.locked);
   const text = sel.map(boxed).find((p) => p);
-  // The pen starts at the first table's lines each time a cell opens.
+  // The pen starts at the first table's lines each time a cell opens or shuts, and for each table picked.
   const open = cell !== undefined;
   useEffect(() => {
     if (tables[0]) setPen({ style: tables[0].props.lineStyle ?? "solid", width: tables[0].props.lineWidth ?? 0.25 });
-  }, [open]);
-  // What the line controls show: the table's own lines with no cell open, else the pen.
-  const lineShown: Pen = !open && tables[0] ? { style: tables[0].props.lineStyle ?? "solid", width: tables[0].props.lineWidth ?? 0.25 } : pen;
+  }, [open, tables[0]?.id]);
+  // Where border buttons stand, Linienart and Linienstärke choose the pen that they draw with, also for the whole
+  // table: a pen that was the table's own lines left "Außen" with nothing to draw (#1210). Without them (more
+  // tables, or a locked one) the two set every line of every table at once.
+  const direct = !open && !border;
+  const lineShown: Pen = direct && tables[0] ? { style: tables[0].props.lineStyle ?? "solid", width: tables[0].props.lineWidth ?? 0.25 } : pen;
   // The border buttons draw on the open cell's rect (or the cells picked with it), or on the whole table with no cell open.
   // A rect of one cell or of one merged cell has no inner line, and one row or one column has no line across or down.
   const grid = tables[0]?.props;
@@ -181,7 +184,7 @@ export function TablePanel({
             <select
               aria-label="Linienart"
               value={lineShown.style}
-              onChange={(e) => (open ? setPen({ ...pen, style: e.target.value as LineStyle }) : lines({ style: e.target.value as LineStyle }))}
+              onChange={(e) => (direct ? lines({ style: e.target.value as LineStyle }) : setPen({ ...pen, style: e.target.value as LineStyle }))}
             >
               <option value="solid">Durchgezogen</option>
               <option value="dashed">Gestrichelt</option>
@@ -197,20 +200,23 @@ export function TablePanel({
               max={3}
               step={0.25}
               value={lineShown.width}
-              onChange={(e) => (open ? setPen({ ...pen, width: +e.target.value }) : lines({ width: +e.target.value }, "lineWidth"))}
+              onChange={(e) => (direct ? lines({ width: +e.target.value }, "lineWidth") : setPen({ ...pen, width: +e.target.value }))}
             />
           </label>
           <output>{lineShown.width.toFixed(2).replace(".", ",")} mm</output>
     </>
   );
   const bordersCtl = border && (
+            <>
+            <p className="hint">Linienart und Stärke wählen, dann die Linien, die sie bekommen.</p>
             <div role="group" aria-label="Rahmen" className="borders">
               {BORDERS.map(([which, label]) => (
-                <button key={which} aria-disabled={off(which)} onClick={() => !off(which) && border(which, lineShown)}>
+                <button key={which} aria-disabled={off(which)} onClick={() => !off(which) && (which === "all" && !open ? lines(pen) : border(which, pen))}>
                   {label}
                 </button>
               ))}
             </div>
+            </>
   );
   return (
     <>

@@ -56,13 +56,22 @@ def schneidelinien(page):
     return knob(page, "Schneidelinien")
 
 
+def alle(page):
+    """Draws the pen on every line of the table: with no cell open, the table's own style and width."""
+    border(page, "Alle").click()
+
+
 def test_a1_a2_style_goes_to_the_whole_table(editor):
-    """A1, A2: with the table picked and no cell open, the style goes to every line."""
+    """A1, A2: with the table picked and no cell open, the style is the pen, and Alle gives it to every line."""
     client = user()
     page = editor(box("t", "table", GRID), client=client)
     pick(page, "t")
+    before = props(page, client)
     style(page).select_option("dashed")
     expect(style(page)).to_have_value("dashed")
+    assert props(page, client) == before
+    alle(page)
+    expect(page.locator(".table.edged")).to_have_count(1)
     assert props(page, client)["lineStyle"] == "dashed"
     assert "edges" not in props(page, client)
 
@@ -110,10 +119,14 @@ def test_a_style_keeps_the_width_and_a_width_keeps_the_style(editor):
     slider.focus()
     page.keyboard.press("ArrowRight")
     expect(page.locator("output", has_text="0,50 mm")).to_be_visible()
+    alle(page)
+    expect(page.locator(".table.edged")).to_have_count(1)
     now = props(page, client)
     assert (now["lineStyle"], now["lineWidth"]) == ("dashed", 0.5)
     style(page).select_option("dotted")
     expect(style(page)).to_have_value("dotted")
+    alle(page)
+    expect(page.locator('.table line[data-style="dotted"]')).not_to_have_count(0)
     now = props(page, client)
     assert (now["lineStyle"], now["lineWidth"]) == ("dotted", 0.5)
 
@@ -125,16 +138,19 @@ def test_a9_solid_asked_of_a_plain_table_writes_no_key(editor):
     pick(page, "t")
     before = props(page, client)
     style(page).select_option("dashed")
+    alle(page)
     expect(page.locator(".table.edged")).to_have_count(1)
     page.keyboard.press("Control+z")
     expect(page.locator(".table.edged")).to_have_count(0)
     style(page).select_option("solid")
+    alle(page)
+    expect(page.get_by_label("Rückgängig", exact=True)).to_be_disabled()
     assert props(page, client) == before
     expect(page.locator(".table.edged")).to_have_count(0)
 
 
 def test_a4_slider_sets_the_width_in_steps(editor):
-    """A4: the slider Linienstärke goes from 0,25 to 3 mm in steps; the table gets the width."""
+    """A4: the slider Linienstärke goes from 0,25 to 3 mm in steps; Alle gives the table the width."""
     client = user()
     page = editor(box("t", "table", GRID), client=client)
     pick(page, "t")
@@ -146,6 +162,8 @@ def test_a4_slider_sets_the_width_in_steps(editor):
     page.keyboard.press("ArrowRight")
     page.keyboard.press("ArrowRight")
     expect(page.locator("output", has_text="0,75 mm")).to_be_visible()
+    alle(page)
+    expect(page.locator(".table.edged")).to_have_count(1)
     assert props(page, client)["lineWidth"] == 0.75
 
 
@@ -178,17 +196,19 @@ def test_a9_old_table_loads_solid_and_a_text_change_adds_no_keys(editor):
 
 
 def test_a10_each_change_is_one_undo_step_and_redo_brings_it_back(editor):
-    """A10: style, a border button and Schneidelinien each undo and redo once."""
+    """A10: style with Alle, and Schneidelinien, each undo and redo once."""
     client = user()
     page = editor(box("t", "table", GRID), client=client)
     pick(page, "t")
     style(page).select_option("dashed")
-    expect(style(page)).to_have_value("dashed")
+    alle(page)
+    expect(page.locator(".table.edged")).to_have_count(1)
     doc(page, client)
     page.keyboard.press("Control+z")
-    expect(style(page)).to_have_value("solid")
+    expect(page.locator(".table.edged")).to_have_count(0)
     page.keyboard.press("Control+y")
-    expect(style(page)).to_have_value("dashed")
+    expect(page.locator(".table.edged")).to_have_count(1)
+    assert props(page, client)["lineStyle"] == "dashed"
     schneidelinien(page).click()
     expect_lit(schneidelinien(page), "true")
     doc(page, client)
@@ -265,8 +285,8 @@ def test_extra_a_one_cell_table_has_no_inner_lines(editor):
     assert drawn(p) == {"h0,0", "h1,0", "v0,0", "v0,1"}
 
 
-def test_a10_a_drag_of_the_slider_is_one_undo_step(editor):
-    """A10: three steps of the slider are one step of undo, and one redo brings the last back."""
+def test_a10_a_drag_of_the_slider_writes_nothing_and_alle_is_one_undo_step(editor):
+    """A10: three steps of the slider only set the pen; Alle is one step of undo, and redo brings it back."""
     client = user()
     page = editor(box("t", "table", GRID), client=client)
     pick(page, "t")
@@ -275,12 +295,15 @@ def test_a10_a_drag_of_the_slider_is_one_undo_step(editor):
     for _ in range(3):
         page.keyboard.press("ArrowRight")
     expect(page.locator("output", has_text="1,00 mm")).to_be_visible()
+    expect(page.get_by_label("Rückgängig", exact=True)).to_be_disabled()
+    alle(page)
+    expect(page.locator(".table.edged")).to_have_count(1)
     assert props(page, client)["lineWidth"] == 1
     page.keyboard.press("Control+z")
-    expect(page.locator("output", has_text="0,25 mm")).to_be_visible()
+    expect(page.locator(".table.edged")).to_have_count(0)
     assert "lineWidth" not in props(page, client)
     page.keyboard.press("Control+y")
-    expect(page.locator("output", has_text="1,00 mm")).to_be_visible()
+    expect(page.locator(".table.edged")).to_have_count(1)
     assert props(page, client)["lineWidth"] == 1
 
 
@@ -309,6 +332,69 @@ def test_a3_whole_table_border_with_no_cell_open(editor):
         border(page, label).click()
     expect(page.get_by_label("Rückgängig", exact=True)).to_be_disabled()
     expect(page.locator(".table.edged")).to_have_count(1)
+
+
+@pytest.mark.parametrize(
+    ("pen", "label", "lines"),
+    [
+        (
+            "width",
+            "Außen",
+            {
+                "h0,0",
+                "h0,1",
+                "h0,2",
+                "h3,0",
+                "h3,1",
+                "h3,2",
+                "v0,0",
+                "v1,0",
+                "v2,0",
+                "v0,3",
+                "v1,3",
+                "v2,3",
+            },
+        ),
+        (
+            "none",
+            "Innen",
+            {
+                "h1,0",
+                "h1,1",
+                "h1,2",
+                "h2,0",
+                "h2,1",
+                "h2,2",
+                "v0,1",
+                "v1,1",
+                "v2,1",
+                "v0,2",
+                "v1,2",
+                "v2,2",
+            },
+        ),
+    ],
+)
+def test_issue_1210_a_border_button_draws_the_pen_round_the_whole_table(editor, pen, label, lines):
+    """#1210: with no cell open, a pen of its own goes on the chosen lines of the whole table: a thick frame,
+    or no lines inside. The other lines keep the table's."""
+    client = user()
+    page = editor(box("t", "table", GRID), client=client)
+    pick(page, "t")
+    if pen == "width":
+        page.get_by_label("Linienstärke").fill("1.5")
+        expect(page.locator("output", has_text="1,50 mm")).to_be_visible()
+    else:
+        style(page).select_option("none")
+    border(page, label).click()
+    expect(page.locator(".table.edged")).to_have_count(1)
+    p = props(page, client)
+    assert "lineStyle" not in p and "lineWidth" not in p
+    assert drawn(p) == lines
+    want = {"style": "solid", "width": 1.5} if pen == "width" else {"style": "none", "width": 0.25}
+    for name in lines:
+        axis, (r, c) = name[0], map(int, name[1:].split(","))
+        assert p["edges"][axis][r][c] == want
 
 
 def test_a10_a_border_button_is_one_undo_step(editor):
