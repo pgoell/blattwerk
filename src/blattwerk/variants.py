@@ -4,6 +4,7 @@ A written variant that needs more room than the stored block takes a later try o
 """
 
 import copy
+import math
 import zlib
 
 from pydantic import ValidationError
@@ -13,13 +14,18 @@ from blattwerk.maths import Settings, generate
 LETTERS = "ABCD"
 
 
-def derived(seed: int, letter: str) -> int:
+def derived(seed: float, letter: str) -> int:
     """The seed of a variant: from the stored seed and the letter, the same on every run."""
     return zlib.crc32(f"{seed}:{letter}".encode()) % 2147483647 + 1
 
 
 def whole(x) -> bool:
     return isinstance(x, int) and not isinstance(x, bool)
+
+
+def seeded(x) -> bool:
+    """Whether a stored seed varies: any finite number; the derived seed is whole."""
+    return whole(x) or (isinstance(x, float) and math.isfinite(x))
 
 
 def room(exercises: list) -> tuple[int, int]:
@@ -57,7 +63,7 @@ def vary(doc: dict, letter: str) -> tuple[dict, list[dict]]:
             if not isinstance(props, dict):
                 continue
             kind = block.get("type")
-            if kind == "maths" and whole(props.get("seed")):
+            if kind == "maths" and seeded(props.get("seed")):
                 stored = props.get("exercises")
                 made = None
                 # Try 0 is the plain variant; later tries only when the grid does not fit the block.
@@ -105,7 +111,7 @@ def vary(doc: dict, letter: str) -> tuple[dict, list[dict]]:
                 "uhr",
                 "selbstkontrolle",
                 "karofeld",
-            ) and whole(props.get("seed")):
+            ) and seeded(props.get("seed")):
                 props["seed"] = derived(props["seed"], letter)
                 # The numbers and operators a teacher typed belong to the stored ones.
                 props.pop("typed", None)
@@ -114,8 +120,8 @@ def vary(doc: dict, letter: str) -> tuple[dict, list[dict]]:
                     props.pop("written", None)
             elif kind in ("text", "shape"):
                 for key in ("mix", "bank", "holeSeed"):
-                    if whole(props.get(key)):
+                    if seeded(props.get(key)):
                         props[key] = derived(props[key], letter)
-            elif kind == "table" and whole(props.get("bank")):
+            elif kind == "table" and seeded(props.get("bank")):
                 props["bank"] = derived(props["bank"], letter)
     return doc, short
