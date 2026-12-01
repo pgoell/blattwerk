@@ -37,6 +37,7 @@ const NAMES: Record<string, string> = {
   stellenwertbild: "Stellenwert-Bild",
   stellenwerttafel: "Stellenwerttafel",
   zahlzerlegung: "Zahlzerlegung",
+  nachbarzahlen: "Nachbarzahlen",
   textaufgabe: "Textaufgabe",
   diagramm: "Diagramm",
   zahlenstrahl: "Zahlenstrahl",

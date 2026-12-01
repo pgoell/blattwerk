@@ -16,6 +16,7 @@ import { made as zehnOf, sane as saneZehn } from "../zehnerfeld";
 import { made as swbOf, sane as saneSwb } from "../stellenwertbild";
 import { made as stafelOf, sane as saneStafel } from "../stellenwerttafel";
 import { made as zahlOf, placesOf, sane as saneZahl } from "../zahlzerlegung";
+import { made as nachbarOf } from "../nachbarzahlen";
 import { made as splitsOf, sane as saneSplit } from "../zerlegungsfeld";
 import type { Result } from "./props";
 
@@ -236,6 +237,11 @@ function zahl(props: Block["props"] & object): Result[][] {
   return out;
 }
 
+// Nachbarzahlen: per row the numbers that do not show, left to right.
+function nachbar(props: Block["props"] & object): Result[][] {
+  return nachbarOf(props as never).rows.map((row) => row.numbers.filter((_, j) => !row.shown[j]).map(num));
+}
+
 function story(props: Block["props"] & object): Result[][] {
   const p = saneStory(props as never);
   const out: Result[][] = [];
@@ -273,6 +279,7 @@ const KINDS: Partial<Record<Block["type"], (props: Block["props"] & object) => R
   stellenwertbild: swb,
   stellenwerttafel: stafel,
   zahlzerlegung: zahl,
+  nachbarzahlen: nachbar,
   textaufgabe: story,
   diagramm: bars,
 };

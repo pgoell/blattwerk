@@ -26,7 +26,7 @@ BLOCK_NAMES = set(
     Zehnerfeld Zehnerfelder Zwanzigerfeld Zwanzigerfelder
     Stellenwert Stellenwert-Bild Stellenwert-Bilder Hunderterplatte Hunderterplatten
     Zehnerstange Zehnerstangen Einerwürfel Stellenwerttafel Stellenwerttafeln Plättchen
-    Zahlzerlegung Zahlzerlegungen
+    Zahlzerlegung Zahlzerlegungen Nachbarzahlen
     Zahlenmauern Zahlenhaus Zahlenhäuser Rechendreieck Rechendreiecke Zahlenstrahl
     Zahlenstrahlen Zahlenkette Zahlenketten Pfeilbild Pfeilbilder Operatorfeld Operatorfelder
     Rechenrad Rechenräder Rechentabelle Rechentabellen Magisches Magische Quadrat Quadrate

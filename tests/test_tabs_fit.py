@@ -16,7 +16,7 @@ CARDS = [
     "Zahlenmauer", "Zahlenhaus", "Zahlenkette", "Rechendreieck", "Rechenrad", "Rechentabelle",
     "Pfeilbild", "Operatorfeld", "Malquadrat", "Halbschriftlich rechnen", "Textaufgaben", "Formel",
     "Zehnerfeld", "Hunderterfeld", "Zahlenstrahl", "Stellenwert-Bild", "Stellenwerttafel",
-    "Zahlzerlegung", "Zerlegungsfeld", "Uhr", "Geobrett", "Karofeld", "Diagramm",
+    "Zahlzerlegung", "Nachbarzahlen", "Zerlegungsfeld", "Uhr", "Geobrett", "Karofeld", "Diagramm",
     "Magisches Quadrat", "Selbstkontrolle", "Lösungsfeld",
 ]  # fmt: skip
 SMALL = {"width": 1280, "height": 800}

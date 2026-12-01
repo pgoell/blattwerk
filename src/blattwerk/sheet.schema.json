@@ -164,6 +164,7 @@
             "zehnerfeld",
             "stellenwertbild",
             "zahlzerlegung",
+            "nachbarzahlen",
             "stellenwerttafel",
             "zahlenstrahl",
             "hunderterfeld",
@@ -501,6 +502,18 @@
           },
           "then": {
             "$ref": "#/definitions/ZahlzerlegungBlock"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "nachbarzahlen"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/NachbarzahlenBlock"
           }
         },
         {
@@ -6004,6 +6017,147 @@
       "minItems": 2,
       "maxItems": 2,
       "description": "A number the teacher typed: the task's index (from 0) and the number (0 to 9999; one that does not fit the settings gives a task of empty gaps and no number)."
+    },
+    "NachbarzahlenBlock": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "nachbarzahlen"
+        },
+        "props": {
+          "$ref": "#/definitions/NachbarzahlenProps",
+          "description": "The Nachbarzahlen: tables of left neighbour, number and right neighbour, one row per task: Vorgänger and Nachfolger, Nachbarzehner or Nachbarhunderter, the number or a neighbour given, with crossings (399, 400) and full tens on request."
+        },
+        "id": {
+          "type": "string",
+          "description": "Unique id of the block on its sheet."
+        },
+        "x": {
+          "type": "number",
+          "description": "Distance in mm from the left edge of the page to the left edge of the block, before any turn. The page is 210 mm wide upright."
+        },
+        "y": {
+          "type": "number",
+          "description": "Distance in mm from the top edge of the page to the top edge of the block, before any turn. The page is 297 mm tall upright."
+        },
+        "w": {
+          "type": "number",
+          "description": "Width of the block in mm, before any turn."
+        },
+        "h": {
+          "type": "number",
+          "description": "Height of the block in mm, before any turn."
+        },
+        "z": {
+          "type": "number",
+          "description": "Stacking order on the page: a block with a higher z lies over one with a lower z."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "True when the block is locked, so the editor does not move, resize or turn it. Absent means not locked."
+        },
+        "mark": {
+          "type": "string",
+          "description": "Numbering printed before the block on paper, such as \"1.\", \"a)\" or \"(1)\", or a symbol's code. Absent means none."
+        },
+        "group": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The ids of the groups the block belongs to, the outermost group first. Absent when the block is in no group."
+        },
+        "angle": {
+          "type": "number",
+          "description": "Turn of the block about its centre, in degrees clockwise. 0 is upright, 90 a quarter turn. Absent means 0.",
+          "minimum": 0,
+          "maximum": 360
+        },
+        "flipX": {
+          "type": "boolean",
+          "description": "True mirrors the block from left to right inside its box, so a picture or a symbol faces the other way. Absent means not mirrored."
+        },
+        "flipY": {
+          "type": "boolean",
+          "description": "True mirrors the block from top to bottom inside its box. Absent means not mirrored."
+        },
+        "keep": {
+          "type": "boolean",
+          "description": "True keeps the width in proportion to the height when the block is resized, as PowerPoint's Lock aspect ratio does. Absent means off."
+        }
+      },
+      "required": [
+        "h",
+        "id",
+        "locked",
+        "props",
+        "type",
+        "w",
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "NachbarzahlenProps": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "number",
+          "description": "Number of tasks, one row each, over the tables side by side. Default 8.",
+          "minimum": 1,
+          "maximum": 24
+        },
+        "columns": {
+          "type": "number",
+          "description": "Number of tables side by side; the rows are shared out among them. Default 2.",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "max": {
+          "type": "number",
+          "description": "The Zahlenraum: 100, 1000 or 10000. Every number of a row lies in 0 to max. Any other value gives 1000. Default 1000."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "one",
+            "ten",
+            "hundred",
+            "mixed"
+          ],
+          "description": "Which neighbours: \"one\" Vorgänger and Nachfolger (399 | 400 | 401), \"ten\" Nachbarzehner (330 | 336 | 340), \"hundred\" Nachbarhunderter (300 | 336 | 400), \"mixed\" each row one of them, named at its left. \"hundred\" needs max 1000 or more, else it gives \"ten\". Default \"one\"."
+        },
+        "given": {
+          "type": "string",
+          "enum": [
+            "middle",
+            "side",
+            "mixed"
+          ],
+          "description": "What shows: \"middle\" the number (the pupil writes both neighbours), \"side\" one neighbour (the pupil writes the number and the other neighbour; only for Vorgänger and Nachfolger, a row of Nachbarzehner or Nachbarhunderter shows its number), \"mixed\" each row one of the two. The answer key fills every gap. Default \"middle\"."
+        },
+        "edge": {
+          "type": "boolean",
+          "description": "Übergänge: every second row takes a number whose neighbours cross a ten, a hundred or a thousand (399, 400, 990; Nachbarzehner of 395; Nachbarhunderter of 950). Default false."
+        },
+        "whole": {
+          "type": "boolean",
+          "description": "Volle Zehner und Hunderter: a row of Nachbarzehner or Nachbarhunderter may take a full ten or hundred; its neighbours are the ten or hundred below and above it (Nachbarzehner of 340: 330 and 350). Without it such a number never comes. Default false."
+        },
+        "seed": {
+          "type": "number",
+          "description": "Seed for the random numbers. The same seed always gives the same rows."
+        }
+      },
+      "required": [
+        "count",
+        "columns",
+        "max",
+        "kind",
+        "given",
+        "seed"
+      ]
     },
     "StellenwerttafelBlock": {
       "type": "object",

@@ -17,6 +17,7 @@ const FOOT: Record<string, [string, string]> = {
   stellenwertbild: ["Das Stellenwert-Bild ragt unten über den Rand.", "Nimm weniger Aufgaben oder schiebe es nach oben."],
   stellenwerttafel: ["Die Stellenwerttafel ragt unten über den Rand.", "Nimm weniger Aufgaben oder schiebe sie nach oben."],
   zahlzerlegung: ["Die Zahlzerlegung ragt unten über den Rand.", "Nimm weniger Aufgaben oder schiebe sie nach oben."],
+  nachbarzahlen: ["Die Nachbarzahlen ragen unten über den Rand.", "Nimm weniger Aufgaben, mehr Tabellen nebeneinander oder schiebe sie nach oben."],
   textaufgabe: ["Die Textaufgabe ragt unten über den Rand.", "Nimm weniger Aufgaben oder Rechenzeilen oder schiebe sie nach oben."],
   zahlenmauer: ["Die Zahlenmauer ragt unten über den Rand.", "Nimm weniger Mauern oder Grundsteine oder schiebe sie nach oben."],
   rechendreieck: ["Das Rechendreieck ragt unten über den Rand.", "Nimm weniger Dreiecke oder schiebe es nach oben."],
