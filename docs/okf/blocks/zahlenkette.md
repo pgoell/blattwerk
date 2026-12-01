@@ -4,7 +4,7 @@ title: "Block: zahlenkette"
 description: "The number chains (Zahlenketten): rings in a row, each step adding or taking away the same number, and which rings are given."
 tags: [block, zahlenkette]
 covers: [zahlenkette]
-generated: { by: "process:frontend/okf.mjs", at: 2026-10-19T02:21:48Z }
+generated: { by: "process:frontend/okf.mjs", at: 2026-12-01T15:38:55Z }
 ---
 
 # zahlenkette
@@ -43,6 +43,7 @@ Every block has the box fields of the [page model](../page-model.md). This page 
 | max | number |  | yes | The Zahlenraum: the largest number a chain may reach, one of 10, 20, 100 or 1000. Any other value gives 20. Every number stays in it: a random step is one that fits, and a chain that cannot fit (a fixed step too big, or too many rings, as with "*") is not drawn. Default 20. |
 | op | string | `+`, `-`, `*` | yes | The operation: "+" adds the step, "-" takes it away, "*" multiplies by it. "*" needs max 100 or more, under that it becomes "+". Default "+". |
 | step | number | 1 to 1000 | no | The fixed step (Schrittweite): for "+" and "-" a whole number from 1 to 1000, for "*" from 2 to 10. Missing: a random step per chain. Out of range: dropped. |
+| only | string | `none`, `tens`, `fifties`, `hundreds` | no | Round steps (Einschränkung): "tens", "fifties" or "hundreds" draws a random step for "+" and "-" only among the multiples of 10, 50 or 100, and starts each chain at such a multiple, as 250, 300, 350. "tens" needs max 100 or more, "fifties" and "hundreds" max 1000. Left out, "none", with "*" or with a Zahlenraum too small: any step. |
 | showStep | boolean |  | yes | Whether each arc shows its step on the pupil sheet. On: "+3", "−3" or "·2". Off: the arcs are empty, and the answer key writes the step on them in red. Default false. |
 | given | string | `start`, `ends`, `random`, `free` | yes | Which rings show their number: "start" the first two, "ends" the first and the last, "random" a few per chain from the seed, "free" the rings flagged in `free`, the same for every chain. Default "start". |
 | free | list of boolean |  | no | With `given` "free": one flag per ring, a flagged ring shows its number. The same for every chain. Missing or of another length: the first two rings. |

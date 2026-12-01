@@ -89,7 +89,9 @@ export default function Zahlenkette({ block, apply }: { block: ZahlenketteBlock;
           value={p.max}
           onChange={(e) => {
             const max = Number(e.target.value);
-            apply(max < 100 && p.op === "*" ? { max, op: "+" } : { max });
+            // A round step the new Zahlenraum is too small for leaves in the same step.
+            const only = (p.only === "tens" && max < 100) || ((p.only === "fifties" || p.only === "hundreds") && max < 1000) ? undefined : p.only;
+            apply({ max, ...(max < 100 && p.op === "*" ? { op: "+" as const } : {}), only });
           }}
         >
           {ZAHLENRAUM.map((n) => (
@@ -131,6 +133,23 @@ export default function Zahlenkette({ block, apply }: { block: ZahlenketteBlock;
           <option value="fixed">Fest</option>
         </select>
       </label>
+      {p.op !== "*" && (
+        <label>
+          Einschränkung
+          <select aria-label="Einschränkung" value={p.only ?? "none"} onChange={(e) => apply({ only: e.target.value === "none" ? undefined : (e.target.value as ZahlenketteProps["only"]) })}>
+            <option value="none">Keine</option>
+            <option value="tens" disabled={p.max < 100}>
+              Nur Zehnerschritte
+            </option>
+            <option value="fifties" disabled={p.max < 1000}>
+              Nur Fünfzigerschritte
+            </option>
+            <option value="hundreds" disabled={p.max < 1000}>
+              Nur Hunderterschritte
+            </option>
+          </select>
+        </label>
+      )}
       {fixedShown && (
         <input
           className="own"

@@ -4,7 +4,7 @@ title: "Zahlenketten"
 description: A heading, a name line, and four Zahlenketten of six rings with the first two rings given and the rest to fill in.
 tags: [zahlenkette, zahlenraum-20, klasse-1]
 covers: [text, name, zahlenkette]
-generated: { by: "human:pgoell", at: 2026-11-03T05:45:00Z }
+generated: { by: "human:pgoell", at: 2026-12-01T15:40:21Z }
 ---
 
 # Zahlenketten
@@ -14,6 +14,7 @@ When a teacher asks for: "Ein Blatt mit Zahlenketten bis 20, die ersten Ringe ge
 * The heading is a text block at 20 pt. The name line is a name block for the pupil.
 * In the editor the chains are the button "Zahlenkette" in the menu "Mathe-Blöcke" in the insert bar. `given` says which rings show their number: "start" gives the first two rings, "ends" the first and the last ring, "random" a few rings at random places, and "free" the rings flagged in `free`.
 * `step` fixes the Schrittweite. Leave it out for a random step per chain.
+* `only` ("tens", "fifties", "hundreds") keeps random steps and the start numbers round, for Klasse 3 bis 1000: 250, 300, 350.
 * See [zahlenkette](../blocks/zahlenkette.md) for the other props.
 
 # Doc

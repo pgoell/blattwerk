@@ -7144,6 +7144,16 @@
               "description": "The Zahlenraum: the largest number a chain may reach, one of 10, 20, 100 or 1000. Any other value gives 20. Every number stays in it: a random step is one that fits, and a chain that cannot fit (a fixed step too big, or too many rings, as with \"*\") is not drawn. Default 20.",
               "type": "number"
             },
+            "only": {
+              "description": "Round steps (Einschränkung): \"tens\", \"fifties\" or \"hundreds\" draws a random step for \"+\" and \"-\" only among the multiples of 10, 50 or 100, and starts each chain at such a multiple, as 250, 300, 350. \"tens\" needs max 100 or more, \"fifties\" and \"hundreds\" max 1000. Left out, \"none\", with \"*\" or with a Zahlenraum too small: any step.",
+              "enum": [
+                "none",
+                "tens",
+                "fifties",
+                "hundreds"
+              ],
+              "type": "string"
+            },
             "op": {
               "description": "The operation: \"+\" adds the step, \"-\" takes it away, \"*\" multiplies by it. \"*\" needs max 100 or more, under that it becomes \"+\". Default \"+\".",
               "enum": [
@@ -16395,6 +16405,16 @@
               "description": "The Zahlenraum: the largest number a chain may reach, one of 10, 20, 100 or 1000. Any other value gives 20. Every number stays in it: a random step is one that fits, and a chain that cannot fit (a fixed step too big, or too many rings, as with \"*\") is not drawn. Default 20.",
               "type": "number"
             },
+            "only": {
+              "description": "Round steps (Einschränkung): \"tens\", \"fifties\" or \"hundreds\" draws a random step for \"+\" and \"-\" only among the multiples of 10, 50 or 100, and starts each chain at such a multiple, as 250, 300, 350. \"tens\" needs max 100 or more, \"fifties\" and \"hundreds\" max 1000. Left out, \"none\", with \"*\" or with a Zahlenraum too small: any step.",
+              "enum": [
+                "none",
+                "tens",
+                "fifties",
+                "hundreds"
+              ],
+              "type": "string"
+            },
             "op": {
               "description": "The operation: \"+\" adds the step, \"-\" takes it away, \"*\" multiplies by it. \"*\" needs max 100 or more, under that it becomes \"+\". Default \"+\".",
               "enum": [
@@ -24589,6 +24609,16 @@
             "max": {
               "description": "The Zahlenraum: the largest number a chain may reach, one of 10, 20, 100 or 1000. Any other value gives 20. Every number stays in it: a random step is one that fits, and a chain that cannot fit (a fixed step too big, or too many rings, as with \"*\") is not drawn. Default 20.",
               "type": "number"
+            },
+            "only": {
+              "description": "Round steps (Einschränkung): \"tens\", \"fifties\" or \"hundreds\" draws a random step for \"+\" and \"-\" only among the multiples of 10, 50 or 100, and starts each chain at such a multiple, as 250, 300, 350. \"tens\" needs max 100 or more, \"fifties\" and \"hundreds\" max 1000. Left out, \"none\", with \"*\" or with a Zahlenraum too small: any step.",
+              "enum": [
+                "none",
+                "tens",
+                "fifties",
+                "hundreds"
+              ],
+              "type": "string"
             },
             "op": {
               "description": "The operation: \"+\" adds the step, \"-\" takes it away, \"*\" multiplies by it. \"*\" needs max 100 or more, under that it becomes \"+\". Default \"+\".",

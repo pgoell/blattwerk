@@ -3982,6 +3982,16 @@
           "minimum": 1,
           "maximum": 1000
         },
+        "only": {
+          "type": "string",
+          "enum": [
+            "none",
+            "tens",
+            "fifties",
+            "hundreds"
+          ],
+          "description": "Round steps (Einschränkung): \"tens\", \"fifties\" or \"hundreds\" draws a random step for \"+\" and \"-\" only among the multiples of 10, 50 or 100, and starts each chain at such a multiple, as 250, 300, 350. \"tens\" needs max 100 or more, \"fifties\" and \"hundreds\" max 1000. Left out, \"none\", with \"*\" or with a Zahlenraum too small: any step."
+        },
         "showStep": {
           "type": "boolean",
           "description": "Whether each arc shows its step on the pupil sheet. On: \"+3\", \"−3\" or \"·2\". Off: the arcs are empty, and the answer key writes the step on them in red. Default false."
