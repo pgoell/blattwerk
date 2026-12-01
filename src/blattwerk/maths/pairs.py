@@ -56,6 +56,12 @@ def valid(s: Settings, op: str, a: int, b: int, top: int) -> bool:
     """Whether an exercise keeps every limit. `top` is the highest result."""
     if not (fits(s.a, a) and fits(s.b, b) and a <= s.max and b <= s.max):
         return False
+    return keeps_rules(s, op, a, b, top, [] if three(s) else bound(s))
+
+
+def keeps_rules(s: Settings, op: str, a: int, b: int, top: int, only: list[str]) -> bool:
+    """`valid` for numbers known to fit their digits and the Zahlenraum, with the gaps that `bound`
+    gives worked out once: `kept` asks it of ten thousand pairs in a Zahlenraum of 100 (#1215)."""
     if not operands(s, op, a, b):
         return False
     if op == "/" and b == 0:
@@ -75,7 +81,6 @@ def valid(s: Settings, op: str, a: int, b: int, top: int) -> bool:
         return False
     if s.distinct and a == b:
         return False
-    only = [] if three(s) else bound(s)
     if only and all(loose(op, a, b, k) for k in only):
         return False
     if op in "+-":
@@ -240,12 +245,14 @@ def kept(
     # The pairs do not hang on the signs, the count or the seed: any will do here. The settings
     # are not checked again, as a big Zahlenraum may have been widened past its limit.
     s = Settings.model_construct(ops=["+"], count=1, seed=0, **fields)
+    # Every a and b here fits its digits and is at most max, so only the other rules are asked.
     bs = [nth(s.b, i) for i in range(below(s.b, s.max))]
+    gaps = [] if three(s) else bound(s)
     return tuple(
         (a, b)
         for a in (nth(s.a, i) for i in range(below(s.a, s.max)))
         for b in bs
-        if valid(s, op, a, b, top)
+        if keeps_rules(s, op, a, b, top, gaps)
     )
 
 

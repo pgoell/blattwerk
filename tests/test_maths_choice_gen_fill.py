@@ -56,7 +56,10 @@ def test_the_switches_keep_their_numbers_out_rooms_10_20_1000_1000000(
     check_keep_out(ops, max, fmt, zero, one, distinct, count, seed)
 
 
-@settings(max_examples=100, deadline=1000)
+# No deadline: in a Zahlenraum of 100 an example may build its pairs anew (ten thousand for each
+# sign, about 50 ms here), and a busy CI runner has taken over a second for that (#1215).
+# pytest-timeout still ends a run that hangs.
+@settings(max_examples=100, deadline=None)
 @given(
     ops=st.sampled_from([["+"], ["-"], ["*"], ["/"]]),
     fmt=st.sampled_from(["row", "gap", "written"]),
@@ -178,7 +181,10 @@ def test_every_two_number_block_fills_in_rooms_10_20_1000_1000000(max, ops, fmt,
     check_fill(max, ops, fmt, gaps, seed)
 
 
-@settings(max_examples=100, deadline=1000)
+# No deadline: in a Zahlenraum of 100 an example may build its pairs anew (ten thousand for each
+# sign, about 50 ms here), and a busy CI runner has taken over a second for that (#1215).
+# pytest-timeout still ends a run that hangs.
+@settings(max_examples=100, deadline=None)
 @given(
     ops=OPS,
     fmt=st.sampled_from(["row", "gap"]),
