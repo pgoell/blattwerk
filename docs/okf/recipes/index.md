@@ -26,6 +26,7 @@ Whole sheets for common tasks. Each recipe is a doc that passes the schema; star
 * [Zehnerfeld](zehnerfeld.md): A heading, a name line, and four Plusaufgaben bis 20 on a Zwanzigerfeld with the Zehnerübergang, the dots given and the sums to write.
 * [Stellenwert-Bilder](stellenwertbild.md): A heading, a name line, and four Stellenwert-Bilder bis 1000 with Hunderterplatten, Zehnerstangen and Einerwürfel shown, the number to write in a Stellenwerttafel.
 * [Stellenwerttafel](stellenwerttafel.md): A heading, a name line, and four Stellenwerttafeln bis 1000 with Plättchen shown, the number to write in each table.
+* [Nachbarzahlen](nachbarzahlen.md): A heading, a name line, and eight Nachbarzahlen tasks bis 1000 in two tables, where the pupil writes the Vorgänger and the Nachfolger of each number, with crossings such as 399 and 400.
 * [Zahlzerlegung](zahlzerlegung.md): A heading, a name line, and six Zahlzerlegung tasks bis 1000 where the pupil splits each number into its Hunderter, Zehner and Einer (348 = 300 + 40 + 8).
 * [Textaufgaben](textaufgaben.md): A heading, a name line, and two Sachaufgaben bis 20 with the story and the question shown and the Rechnung and the Antwort left for the pupil.
 * [Zahlenstrahl bis 100](zahlenstrahl-bis-100.md): A heading, a name line, and a Zahlenstrahl from 0 to 100 with boxes to fill in.

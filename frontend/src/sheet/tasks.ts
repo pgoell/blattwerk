@@ -22,6 +22,7 @@ import type { ZahlenstrahlProps } from "../zahlenstrahl";
 import type { ZehnerfeldProps } from "../zehnerfeld";
 import type { StellenwertbildProps } from "../stellenwertbild";
 import type { ZahlzerlegungProps } from "../zahlzerlegung";
+import type { NachbarzahlenProps } from "../nachbarzahlen";
 import type { StellenwerttafelProps } from "../stellenwerttafel";
 import type { ZerlegungsfeldProps } from "../zerlegungsfeld";
 import type { Box } from "./box";
@@ -188,6 +189,12 @@ export type StellenwertbildBlock = Box & {
   type: "stellenwertbild";
   /** The Stellenwert-Bild tasks: pictures of Hunderterplatten, Zehnerstangen and Einerwürfel with the number to write, or the number with the picture to draw; Zahlenraum, Aufgabentyp, Stellenwerttafel, Stellen mit 0, Bündeln, the numbers typed in. */
   props: StellenwertbildProps;
+};
+// A Nachbarzahlen block: its stored shape is the contract at the top of nachbarzahlen.ts.
+export type NachbarzahlenBlock = Box & {
+  type: "nachbarzahlen";
+  /** The Nachbarzahlen: tables of left neighbour, number and right neighbour, one row per task: Vorgänger and Nachfolger, Nachbarzehner or Nachbarhunderter, the number or a neighbour given, with crossings (399, 400) and full tens on request. */
+  props: NachbarzahlenProps;
 };
 // A Zahlzerlegung block: its stored shape is the contract at the top of zahlzerlegung.ts.
 export type ZahlzerlegungBlock = Box & {

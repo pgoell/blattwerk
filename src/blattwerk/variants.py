@@ -104,6 +104,7 @@ def vary(doc: dict, letter: str) -> tuple[dict, list[dict]]:
                 "stellenwertbild",
                 "stellenwerttafel",
                 "zahlzerlegung",
+                "nachbarzahlen",
                 "textaufgabe",
                 "rechendreieck",
                 "zahlenstrahl",

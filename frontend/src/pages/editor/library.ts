@@ -32,6 +32,7 @@ export const LIBRARY: { name: string; entries: Entry[] }[] = [
       { label: "Stellenwert-Bild", words: "stellenwert dienes würfel stangen platten zehner einer", make: INSERTS.stellenwertbild },
       { label: "Stellenwerttafel", words: "stellenwert stellentafel zehner einer hunderter", make: INSERTS.stellenwerttafel },
       { label: "Zahlzerlegung", words: "zerlegen stellenwert", make: INSERTS.zahlzerlegung },
+      { label: "Nachbarzahlen", words: "vorgänger nachfolger nachbarzehner nachbarhunderter", make: INSERTS.nachbarzahlen },
       { label: "Zerlegungsfeld", words: "zerlegen zerlegung", make: INSERTS.zerlegungsfeld },
     ],
   },

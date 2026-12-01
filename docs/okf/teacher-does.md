@@ -3,8 +3,8 @@ type: Explanation
 title: What the teacher does herself
 description: What the teacher does herself, such as printing, PDFs, PowerPoint and Word files, the answer key, variants and locked blocks.
 tags: [editor, print, pdf, answers, variants, locked]
-covers: [text, selbstkontrolle, stellenwertbild, stellenwerttafel, zahlzerlegung]
-generated: { by: "human:pgoell", at: 2026-11-25T19:00:00Z }
+covers: [text, selbstkontrolle, stellenwertbild, stellenwerttafel, zahlzerlegung, nachbarzahlen]
+generated: { by: "human:pgoell", at: 2026-12-01T15:45:13Z }
 ---
 
 # What the teacher does herself
@@ -33,7 +33,7 @@ In the download window ("Weitere Formate und Optionen", the arrow beside "Herunt
 
 Variant A is the stored sheet. Letters B to D draw new content from each block's own seed and the letter. The same letter gives the same content on every run.
 
-* Changes: maths (new exercises), suchsel, zahlenmauer, zahlenhaus, zahlenkette, pfeilbild, operatorfeld, rechenrad, rechentabelle, magischesquadrat, malquadrat, zerlegungsfeld, halbschriftlich, zehnerfeld, stellenwertbild, stellenwerttafel, zahlzerlegung, textaufgabe, rechendreieck, zahlenstrahl, hunderterfeld, uhr, selbstkontrolle (their seed), text and shape (mix, bank, holeSeed), and table (bank).
+* Changes: maths (new exercises), suchsel, zahlenmauer, zahlenhaus, zahlenkette, pfeilbild, operatorfeld, rechenrad, rechentabelle, magischesquadrat, malquadrat, zerlegungsfeld, halbschriftlich, zehnerfeld, stellenwertbild, stellenwerttafel, zahlzerlegung, nachbarzahlen, textaufgabe, rechendreieck, zahlenstrahl, hunderterfeld, uhr, selbstkontrolle (their seed), text and shape (mix, bank, holeSeed), and table (bank).
 * Stays: a block without a seed prints the same on every letter. Give every block that should change a whole-number seed: `seed` on the seeded blocks; `mix`, `bank` or `holeSeed` on a text or shape; `bank` on a table.
 * Numbers the teacher typed into stones or fields (`typed`) and operators typed onto a Pfeilbild's arrows (`typedOps`) are dropped in B to D. A Zehnerfeld drops its typed numbers too, and the dots set by hand (`marks`) stay. A Stellenwert-Bild and a Stellenwerttafel drop their typed numbers in B to D. A Zahlzerlegung drops its typed numbers in B to D. A Textaufgabe drops the four parts the teacher wrote (`written`).
 

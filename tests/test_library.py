@@ -5,7 +5,7 @@ from ui import doc, user
 
 GROUPS = {
     "Rechenformate": 12,
-    "Zahlen verstehen": 7,
+    "Zahlen verstehen": 8,
     "Geometrie und Größen": 4,
     "Knobeln und Kontrolle": 3,
 }
@@ -28,7 +28,7 @@ def kinds(page, client):
     return [b["type"] for b in doc(page, client)["pages"][0]["blocks"]]
 
 
-def test_the_26_blocks_stand_in_groups_each_with_a_picture_of_the_block(editor):
+def test_the_27_blocks_stand_in_groups_each_with_a_picture_of_the_block(editor):
     """The blocks stand under four headings, and each card holds its block drawn small."""
     page = editor(client=user())
     field = library(page)
@@ -36,8 +36,8 @@ def test_the_26_blocks_stand_in_groups_each_with_a_picture_of_the_block(editor):
         group = field.get_by_role("region", name=name, exact=True)
         expect(group.get_by_role("heading", name=name, exact=True)).to_be_visible()
         expect(group.locator(".card")).to_have_count(count)
-    expect(field.locator(".card")).to_have_count(26)
-    expect(field.locator(".card .pic .block")).to_have_count(26)
+    expect(field.locator(".card")).to_have_count(27)
+    expect(field.locator(".card .pic .block")).to_have_count(27)
     # A picture is the block itself: the wall has its stones, the clock its hands.
     assert field.get_by_label("Zahlenmauer", exact=True).locator(".pic .block *").count() > 10
     assert field.get_by_label("Uhr", exact=True).locator(".pic svg").count() > 0
@@ -71,7 +71,7 @@ def test_the_search_finds_a_block_by_its_name_and_by_other_words(editor):
     expect(field.locator(".card")).to_have_count(0)
     expect(field.get_by_role("status")).to_contain_text("Kein Block passt")
     search.fill("")
-    expect(field.locator(".card")).to_have_count(26)
+    expect(field.locator(".card")).to_have_count(27)
 
 
 def test_one_click_adds_the_block_and_shuts_the_field(editor):
@@ -95,7 +95,7 @@ def test_a_click_beside_the_field_shuts_it_and_adds_nothing(editor):
     page.mouse.click(box["x"] + box["width"] + 40, box["y"] + 40)
     expect(field).not_to_be_visible()
     assert kinds(page, client) == []
-    expect(library(page).locator(".card")).to_have_count(26)
+    expect(library(page).locator(".card")).to_have_count(27)
 
 
 def test_the_keys_the_focus_is_in_the_search_box_arrows_walk_the_cards_and_enter_adds(editor):
@@ -142,7 +142,7 @@ def test_the_same_library_opens_on_the_tablet(editor):
     page = editor(client=client, touch=True)
     page.locator(".rail").get_by_label("Mathe", exact=True).tap()
     field = page.locator("dialog.library")
-    expect(field.locator(".card")).to_have_count(26)
+    expect(field.locator(".card")).to_have_count(27)
     box = field.bounding_box()
     window = page.viewport_size
     assert box["x"] >= 0 and box["x"] + box["width"] <= window["width"]

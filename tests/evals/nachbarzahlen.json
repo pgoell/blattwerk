@@ -1,0 +1,12 @@
+{
+  "prompt": "Mach mir ein Arbeitsblatt zu Vorgänger und Nachfolger bis 1000 mit acht Aufgaben, auch mit Zahlen am Übergang wie 399. Lege das Blatt mit dem Titel Eval Nachbarzahlen an.",
+  "recipe": "nachbarzahlen",
+  "expect": {
+    "types": ["nachbarzahlen"],
+    "text": ["Vorgänger"],
+    "match": [
+      "\\{(?=[^{}]*\"max\": 1000[,}])(?=[^{}]*\"kind\": \"one\")(?=[^{}]*\"edge\": true)[^{}]*\\}",
+      "^(?![\\s\\S]*\"kind\": \"(ten|hundred|mixed)\")"
+    ]
+  }
+}
