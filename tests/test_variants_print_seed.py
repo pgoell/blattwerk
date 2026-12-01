@@ -429,3 +429,22 @@ def test_a_pfeilbild_gets_another_seed_and_loses_its_typed_numbers():
         seeds.add(props["seed"])
     assert len(seeds) == 4
     assert doc["pages"][0]["blocks"][0]["props"] == picture
+
+
+def test_issue_1137_a_seed_that_is_not_whole_still_varies():
+    """#1137: the schema takes any finite seed, so B to D give a seed of 1.5 a whole seed of its own and
+    drop `typed`, as for a whole seed; a seed that is no number, or not finite, stays as stored."""
+    wall = {"base": 3, "count": 4, "columns": 2, "max": 20, "op": "+", "given": "base"}
+    wall = {**wall, "empty": False, "seed": 1.5, "typed": [[0, 0, 5]]}
+    doc = {"pages": [{"blocks": [{"id": "w", "type": "zahlenmauer", "props": wall}]}]}
+    seeds = set()
+    for letter in "BCD":
+        props = variants.vary(doc, letter)[0]["pages"][0]["blocks"][0]["props"]
+        assert "typed" not in props
+        assert isinstance(props["seed"], int)
+        seeds.add(props["seed"])
+    assert len(seeds) == 3
+    for odd in (float("inf"), float("nan"), True, "7"):
+        kept = {**wall, "seed": odd}
+        doc = {"pages": [{"blocks": [{"id": "w", "type": "zahlenmauer", "props": kept}]}]}
+        assert variants.vary(doc, "B")[0]["pages"][0]["blocks"][0]["props"]["seed"] is odd
