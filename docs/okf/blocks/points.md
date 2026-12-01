@@ -4,7 +4,7 @@ title: "Block: points"
 description: "A box the teacher writes the points scored in, beside the most there are."
 tags: [block, points]
 covers: [points]
-generated: { by: "process:frontend/okf.mjs", at: 2026-10-16T00:00:00Z }
+generated: { by: "process:frontend/okf.mjs", at: 2026-12-01T15:37:05Z }
 ---
 
 # points
@@ -37,7 +37,7 @@ Every block has the box fields of the [page model](../page-model.md). This page 
 
 | Prop | Type | Values | Required | Description |
 | --- | --- | --- | --- | --- |
-| max | number |  | yes | The most points the task gives, printed in the box. |
+| max | number |  | yes | The most points the task gives, printed in the box: above 0 and up to 999, with halves or hundredths allowed, such as 2.5, printed with a comma as 2,5. |
 | total | boolean |  | no | Marks the box as the sheet's total: it shows the sum of all the task boxes. Left out, it is a task box. |
 
 # Examples

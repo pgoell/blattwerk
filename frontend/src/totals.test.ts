@@ -135,4 +135,9 @@ describe("totals", () => {
     expect(out.pages[0].blocks[2]).toBe(after.pages[0].blocks[2]);
     expect(out.pages[0].blocks[1]).toBe(after.pages[0].blocks[1]);
   });
+  it("adds half points without a float's tail", () => {
+    const before = doc(page(["t", 20, true], ["a", 10], ["b", 10]));
+    expect(maxes(totals(before, set(before, { a: 0.1, b: 0.2 })))[0]).toStrictEqual([0.3, 0.1, 0.2]);
+    expect(maxes(totals(before, set(before, { a: 2.5, b: 4.5 })))[0]).toStrictEqual([7, 2.5, 4.5]);
+  });
 });

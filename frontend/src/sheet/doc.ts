@@ -27,7 +27,7 @@ export type PointsBlock = Box & {
   type: "points";
   /** A box the teacher writes the points scored in, beside the most there are. */
   props: {
-    /** The most points the task gives, printed in the box. */
+    /** The most points the task gives, printed in the box: above 0 and up to 999, with halves or hundredths allowed, such as 2.5, printed with a comma as 2,5. */
     max: number;
     /** Marks the box as the sheet's total: it shows the sum of all the task boxes. Left out, it is a task box. */
     total?: boolean;

@@ -31,7 +31,9 @@ export function totals(before: Doc, after: Doc): Doc {
   if (old.length === now.length && old.every((t, i) => t === now[i])) return after;
   const tasks = pointsOf(after).filter((b) => !isTotal(b));
   if (tasks.length === 0) return after;
-  const sum = Math.min(999, Math.max(1, tasks.reduce((n, b) => n + b.props.max, 0)));
+  // Rounded to the hundredth, so half points add up to 7,5 and not to 7.499999.
+  const sum = Math.min(999, Math.round(tasks.reduce((n, b) => n + b.props.max, 0) * 100) / 100);
+  if (!(sum > 0)) return after;
   if (pointsOf(after).every((b) => !isTotal(b) || b.props.max === sum)) return after;
   return withTotal(after, sum);
 }
