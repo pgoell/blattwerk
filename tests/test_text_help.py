@@ -211,6 +211,8 @@ def test_simpler_stays_off_the_sheet_until_she_takes_it_and_undo_is_one_step(
         dialog.locator("textarea").fill("Der Hund ist klein und ruhig.")
         dialog.get_by_role("button", name="Übernehmen", exact=True).click()
         expect(dialog).to_have_count(0)
+        # #1131: the focus goes back to the button that opened the dialog.
+        expect(page.get_by_role("button", name="Text anpassen", exact=True)).to_be_focused()
         expect(at(page, "a").get_by_text("Der Hund ist klein und ruhig.")).to_be_visible()
         expect(at(page, "b").get_by_text(SECRET)).to_be_visible()
 
@@ -259,6 +261,8 @@ def test_three_levels_copy_the_page_with_the_symbol_she_picks_and_one_undo(edito
         sheets = page.locator(".desk .sheet")
         expect(sheets).to_have_count(4)
         expect(page.locator(".desk .sheet.on").get_by_text("Niveau eins")).to_be_visible()
+        # #1131: the opener went with the old page's pick; the focus stays in the page list, never on the body.
+        expect(page.locator("aside.left :focus")).to_have_count(1)
         expect(page.locator(".desk .sheet.on img[src='/openmoji/270F.svg']")).to_have_count(1)
         expect(sheets.nth(2).get_by_text("Niveau zwei")).to_be_visible()
         expect(sheets.nth(2).locator("img[src='/openmoji/270F.svg']")).to_have_count(2)

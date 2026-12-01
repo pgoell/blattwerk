@@ -83,6 +83,9 @@ export default function TextHelp({
         i === page ? { ...p, blocks: p.blocks.map((b) => (b.id === block.id && b.type === "text" ? taken(b, words) : b)) } : p,
       ),
     }));
+    // The text stays picked, so the button that opened the dialog is still there: the focus goes back to it, as on
+    // Verwerfen (#1131).
+    (back.current as HTMLElement | null)?.focus();
   }
 
   return (

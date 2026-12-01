@@ -230,7 +230,14 @@ export default function FormatPanel({ s: session }: { s: ReturnType<typeof useTo
                         setIds([]);
                       }
                     });
-                    if (to !== undefined && to !== from) seek();
+                    if (to !== undefined && to !== from) {
+                      seek();
+                      // The editor is on the first new page with nothing picked, so the opener is gone: the focus
+                      // goes to that page's thumbnail where the page list shows, else to the page list's tab (#1131).
+                      const thumb = document.querySelector<HTMLElement>(`aside.left [data-thumb="${to}"]`);
+                      thumb?.focus();
+                      if (document.activeElement !== thumb) document.querySelector<HTMLElement>('aside.left [role=tab][aria-selected="true"]')?.focus();
+                    }
                   }}
                 />
               )}
