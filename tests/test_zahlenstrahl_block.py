@@ -120,8 +120,12 @@ def test_locked_it_stays_put_by_drag_and_arrows_and_unlocked_it_moves(editor):
     page = editor(line(locked=True), client=client)
     before = stored(client, page)["z"]
     pick(page, "z")
+    # The drag comes before the arrow: with nothing to move, the arrow scrolls the desk, and WebKit
+    # scrolls it smoothly, so a point read after the arrow may lie beside the block by the press (#1138).
+    x, y = centre(at(page, "z"))
+    drag(page, (x, y), (x + 60, y))
+    expect(page.locator(".block.sel")).to_have_count(1)
     page.keyboard.press("ArrowDown")
-    drag(page, centre(at(page, "z")), (centre(at(page, "z"))[0] + 60, centre(at(page, "z"))[1]))
     expect(page.locator(".block.sel")).to_have_count(1)
     assert stored(client, page)["z"]["x"] == before["x"]
     assert stored(client, page)["z"]["y"] == before["y"]
