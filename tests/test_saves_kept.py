@@ -279,11 +279,14 @@ def test_a_changed_title_is_kept_and_tried_again_like_a_changed_sheet(run):
     assert run.held("a")["title"] == "a"
     page.clock.resume()
     gate.keep = False
+    # The tab does not try as it goes: its last save was cut and may still arrive. The next visit tries at once,
+    # and once more when the editor is there or two seconds later: which comes first is up to the browser.
     with down(2):
         page.reload()
         expect_ready(page, 1)
         expect(page.get_by_label("Titel", exact=True)).to_have_value("Neu")
         expect(page.locator(STATUS)).to_have_text("Nicht gespeichert")
+        page.clock.run_for(2000)
     with page.expect_response(lambda r: gate.answers("PATCH")(r) and r.ok) as saved:
         page.evaluate("dispatchEvent(new Event('online'))")
     assert saved.value.request.post_data_json["title"] == "Neu"
