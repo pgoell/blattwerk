@@ -241,3 +241,46 @@ describe("the settings and the drawing", () => {
     expect(stepLabel("*", 2)).toBe("·2");
   });
 });
+
+describe("round steps (#1080)", () => {
+  const base = { ...DEFAULTS, max: 1000, count: 12, seed: 0 } as ZahlenketteProps;
+
+  it.each([
+    ["tens", 10],
+    ["fifties", 50],
+    ["hundreds", 100],
+  ] as const)("%s gives every chain a step and a start that are multiples of %i, and keeps it in the Zahlenraum", (only, unit) => {
+    for (const op of ["+", "-"] as const)
+      for (let seed = 0; seed < 40; seed++) {
+        const m = made({ ...base, op, only, seed });
+        for (const ch of m.chains) {
+          expect(ch.step % unit).toBe(0);
+          expect(ch.numbers.every((n) => n % unit === 0 && n >= 0 && n <= 1000)).toBe(true);
+          expect(ch.over).toBe(false);
+        }
+      }
+  });
+
+  it("draws other steps from seed to seed", () => {
+    const steps = new Set(Array.from({ length: 30 }, (_, seed) => made({ ...base, only: "tens", seed }).chains.map((c) => c.step)).flat());
+    expect(steps.size).toBeGreaterThan(5);
+  });
+
+  it("leaves the chains without it as they were", () => {
+    expect(made({ ...base, only: "none" })).toStrictEqual(made(base));
+  });
+
+  it("is dropped with Mal and with a Zahlenraum too small for it", () => {
+    expect(sane({ ...base, op: "*", only: "tens" }).only).toBeUndefined();
+    expect(sane({ ...base, max: 20, only: "tens" }).only).toBeUndefined();
+    expect(sane({ ...base, max: 100, only: "tens" }).only).toBe("tens");
+    expect(sane({ ...base, max: 100, only: "fifties" }).only).toBeUndefined();
+    expect(sane({ ...base, max: 100, only: "hundreds" }).only).toBeUndefined();
+    expect(sane({ ...base, only: "thirds" as never }).only).toBeUndefined();
+  });
+
+  it("starts a chain with a fixed step at a round number too", () => {
+    const m = made({ ...base, step: 30, only: "hundreds" });
+    for (const ch of m.chains) expect(ch.numbers[0] % 100).toBe(0);
+  });
+});

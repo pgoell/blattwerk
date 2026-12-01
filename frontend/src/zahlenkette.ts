@@ -10,6 +10,9 @@
 // - `op`: "+", "-" or "*" (default "+"). "*" only with max 100 or more; under that `sane` makes it "+".
 // - `step`, the fixed Schrittweite: for "+" and "-" a whole number from 1 to 1000, for "*" from 2 to 10. Missing: a
 //   random step per chain. Out of range: dropped (random).
+// - `only` (Einschränkung, #1080): "tens", "fifties" or "hundreds" draws a random step for "+" and "-" only among the
+//   multiples of 10, 50 or 100, and starts each chain at such a multiple, so a chain in the Zahlenraum bis 1000 counts in
+//   round steps (250, 300, 350). "tens" needs max 100 or more, the others max 1000; else, with "*" or left out: "none".
 // - `showStep` (Schritt anschreiben): default false. true: each arc shows its step ("+3", "−3", "·2") on the pupil
 //   sheet. false: the arcs are empty, and the answer key writes the step on them in red.
 // - `given`: "start" (the first two rings), "ends" (the first and the last ring), "random" (per chain
@@ -21,7 +24,9 @@
 //
 // The generator `made` (memo of 50, `rng` from zahlenmauer.ts), per chain:
 // - "+": the step s is the fixed one, or random in 1 to max(1, floor(max / (rings - 1))). The first number a is random
-//   in 0 to max(0, max - s * (rings - 1)); the numbers a, a + s, a + 2s and so on.
+//   in 0 to max(0, max - s * (rings - 1)); the numbers a, a + s, a + 2s and so on. With `only` of unit u, s is u times
+//   a random 1 to max(1, floor(max / (u * (rings - 1)))), and a is u times a random 0 to floor(max(0, max - s * (rings
+//   - 1)) / u).
 // - "-": the "+" chain reversed: it starts at a + s * (rings - 1) and goes down by s.
 // - "*": the step s is the fixed one, or random among 2 to 10 with s^(rings - 1) <= max (none: 2). The first number a
 //   is random in 1 to max(1, floor(max / s^(rings - 1))); the numbers a, a * s, a * s^2 and so on.
@@ -70,6 +75,8 @@ export type ZahlenketteProps = {
    * @maximum 1000
    */
   step?: number;
+  /** Round steps (Einschränkung): "tens", "fifties" or "hundreds" draws a random step for "+" and "-" only among the multiples of 10, 50 or 100, and starts each chain at such a multiple, as 250, 300, 350. "tens" needs max 100 or more, "fifties" and "hundreds" max 1000. Left out, "none", with "*" or with a Zahlenraum too small: any step. */
+  only?: "none" | "tens" | "fifties" | "hundreds";
   /** Whether each arc shows its step on the pupil sheet. On: "+3", "−3" or "·2". Off: the arcs are empty, and the answer key writes the step on them in red. Default false. */
   showStep: boolean;
   /** Which rings show their number: "start" the first two, "ends" the first and the last, "random" a few per chain from the seed, "free" the rings flagged in `free`, the same for every chain. Default "start". */
@@ -105,6 +112,7 @@ export function sane(p: ZahlenketteProps): ZahlenketteProps {
   const op = p.op === "-" || p.op === "*" ? p.op : "+";
   const realOp = op === "*" && max < 100 ? "+" : op;
   const step = p.step !== undefined && (realOp === "*" ? whole(p.step, 2, 10) : whole(p.step, 1, 1000)) ? p.step : undefined;
+  const only = realOp !== "*" && ((p.only === "tens" && max >= 100) || ((p.only === "fifties" || p.only === "hundreds") && max >= 1000)) ? p.only : undefined;
   const free = Array.isArray(p.free) && p.free.length === rings && p.free.every((f) => typeof f === "boolean") ? p.free : startFlags(rings);
   const typed = new Map<string, KetteTyped>();
   if (Array.isArray(p.typed)) {
@@ -124,6 +132,7 @@ export function sane(p: ZahlenketteProps): ZahlenketteProps {
     max,
     op: realOp,
     step,
+    ...(only ? { only } : {}),
     showStep: p.showStep === true,
     given: p.given === "ends" || p.given === "random" || p.given === "free" ? p.given : "start",
     free,
@@ -178,6 +187,8 @@ function permutation(n: number, next: () => number): number[] {
   return out;
 }
 
+const UNIT = { none: 1, tens: 10, fifties: 50, hundreds: 100 } as const;
+
 // The step and the numbers of an untyped chain, from the seed unless the step is fixed.
 // A random step takes only steps whose chain fits the Zahlenraum; when none does, or a fixed step does not, the chain
 // has numbers past max and `made` flags it `over`.
@@ -189,8 +200,10 @@ function generated(p: ZahlenketteProps, next: () => number): { step: number; num
     const a = 1 + Math.floor(next() * Math.max(1, Math.floor(p.max / step ** span)));
     return { step, numbers: Array.from({ length: p.rings }, (_, k) => a * step ** k) };
   }
-  const step = p.step ?? 1 + Math.floor(next() * Math.max(1, Math.floor(p.max / span)));
-  const first = Math.floor(next() * (Math.max(0, p.max - step * span) + 1));
+  // The unit of a round step: 1 without `only`, so that those chains stay as they were drawn before it.
+  const unit = UNIT[p.only ?? "none"];
+  const step = p.step ?? unit * (1 + Math.floor(next() * Math.max(1, Math.floor(p.max / (unit * span)))));
+  const first = unit * Math.floor(next() * (Math.floor(Math.max(0, p.max - step * span) / unit) + 1));
   const up = Array.from({ length: p.rings }, (_, k) => first + step * k);
   return { step, numbers: p.op === "-" ? up.reverse() : up };
 }

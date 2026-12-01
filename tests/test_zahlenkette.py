@@ -400,3 +400,30 @@ def test_a_ring_field_keeps_focus_and_digits_while_the_block_redraws(editor):
     expect(number).to_be_focused()
     expect(number).to_have_value("17")
     assert props_of(doc(page, client))["typed"] == [[0, 2, 17]]
+
+
+def test_issue_1080_round_steps_count_in_fifties_and_a_smaller_zahlenraum_drops_them(editor):
+    """#1080: "Nur Fünfzigerschritte" at bis 1000 stores only "fifties", and every chain counts in steps
+    of 50 from a multiple of 50; bis 100 has no room for it and drops it in the same step."""
+    client = user()
+    page = editor(
+        kette("d", {**KETTE, "max": 1000, "given": "free", "free": [True] * 6}), client=client
+    )
+    pick(page, "d")
+    expect(
+        field(page, "Einschränkung").locator('option[value="fifties"]:not([disabled])')
+    ).to_have_count(1)
+    step(page, lambda: field(page, "Einschränkung").select_option(label="Nur Fünfzigerschritte"))
+    assert props_of(doc(page, client))["only"] == "fifties"
+    for chain in range(4):
+        numbers = drawn_numbers(page, chain)
+        assert len(numbers) == 6
+        assert all(n % 50 == 0 for n in numbers)
+    step(page, lambda: field(page, "Zahlenraum").select_option("100"))
+    assert "only" not in props_of(doc(page, client))
+    expect(field(page, "Einschränkung")).to_have_value("none")
+    expect(field(page, "Einschränkung").locator('option[value="fifties"][disabled]')).to_have_count(
+        1
+    )
+    step(page, lambda: field(page, "Rechenart").select_option("*"))
+    expect(field(page, "Einschränkung")).to_have_count(0)
