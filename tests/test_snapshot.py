@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from blattwerk import db
+from blattwerk import tables
 
 ROOT = Path(__file__).parent.parent
 SHA = "abc123"
@@ -21,7 +21,7 @@ def source(tmp_path):
     path = tmp_path / "live" / "blattwerk.db"
     path.parent.mkdir()
     con = sqlite3.connect(path)
-    con.executescript(db.SCHEMA)
+    con.executescript(tables.SCHEMA)
     for n in range(3):
         add_user(con, f"u{n}@example.org")
     con.execute("INSERT INTO sheets (user_id, title, doc) VALUES (1, 'Blatt', '{}')")

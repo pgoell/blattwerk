@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from blattwerk import db
+from blattwerk import tables
 
 ROOT = Path(__file__).parent.parent
 SCRIPT = ROOT / "scripts" / "feedback_triage.py"
@@ -142,7 +142,7 @@ class World:
             (self.bin / name).write_text(text.replace("PYTHON", sys.executable))
             (self.bin / name).chmod(0o755)
         con = sqlite3.connect(self.data / "blattwerk.db")
-        con.executescript(db.SCHEMA)
+        con.executescript(tables.SCHEMA)
         for email in ("anna.schmidt@example.org", "ben@example.org"):
             con.execute("INSERT INTO users (email, password) VALUES (?, 'x')", (email,))
         con.commit()
