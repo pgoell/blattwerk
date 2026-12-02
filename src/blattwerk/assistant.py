@@ -364,6 +364,16 @@ def close(run_id: Id, body: Close, user: Assisted, con: Con) -> dict:
     return {"id": run_id, "state": state, "taken": taken}
 
 
+def leave(con: sqlite3.Connection, sheet_id: int) -> None:
+    """The sheet is about to be deleted: a run at work on it stops, as with Stopp."""
+    for run in con.execute("SELECT id FROM chat_runs WHERE sheet_id = ?", (sheet_id,)).fetchall():
+        if live := LIVE.get(run["id"]):
+            live.cancel()
+
+
+sheets.LEAVING.append(leave)
+
+
 @router.post("/chat/runs/{run_id}/stop")
 def stop(run_id: Id, user: Assisted, con: Con) -> dict:
     """Stopp: the run ends where it is, and the sheet is free for the next message. A run at

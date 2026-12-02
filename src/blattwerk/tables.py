@@ -234,6 +234,10 @@ CREATE TABLE IF NOT EXISTS chat_drafts (
     sheet_id INTEGER PRIMARY KEY REFERENCES sheets (id) ON DELETE CASCADE,
     run_id INTEGER NOT NULL
 );
+-- A run goes with its sheet, its thread or its account, by whatever path: its copy goes with it.
+CREATE TRIGGER IF NOT EXISTS chat_runs_gone AFTER DELETE ON chat_runs BEGIN
+    DELETE FROM sheets WHERE id IN (SELECT sheet_id FROM chat_drafts WHERE run_id = OLD.id);
+END;
 CREATE INDEX IF NOT EXISTS chat_threads_sheet ON chat_threads (sheet_id);
 CREATE INDEX IF NOT EXISTS chat_runs_thread ON chat_runs (thread_id);
 CREATE INDEX IF NOT EXISTS chat_runs_sheet ON chat_runs (sheet_id);

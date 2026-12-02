@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
@@ -165,9 +166,15 @@ def duplicate(sheet_id: Id, user: Teacher, con: Con) -> dict:
     )
 
 
+# Called with a sheet's id just before the sheet is deleted, by who has work under way on it.
+LEAVING: list[Callable[[sqlite3.Connection, int], None]] = []
+
+
 @router.delete("/sheets/{sheet_id}")
 def delete(sheet_id: Id, user: Teacher, con: Con) -> dict:
     touch_stored(con, sheet_id, user)
+    for told in LEAVING:
+        told(con, sheet_id)
     cur = con.execute("DELETE FROM sheets WHERE id = ? AND user_id = ?", (sheet_id, user["id"]))
     if not cur.rowcount:
         raise missing(user)
