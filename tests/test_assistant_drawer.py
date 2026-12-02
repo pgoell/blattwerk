@@ -9,7 +9,7 @@ from playwright.sync_api import expect
 from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 from ui import TEXT, at, box, user
 
-from blattwerk import assistant_account, assistant_agent, db
+from blattwerk import assistant_agent, assistant_keys, db
 
 NEW = {"type": "text", "page": 1, "x": 20, "y": 150, "props": {"text": "Neu"}}
 
@@ -240,7 +240,7 @@ def test_a_refusal_is_said_in_the_chat(chat, monkeypatch):
     page, _ = chat(scripted()[0])
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     ask(page, "Hallo")
-    expect(page.get_by_role("alert").filter(has_text=assistant_account.NO_KEY)).to_be_visible()
+    expect(page.get_by_role("alert").filter(has_text=assistant_keys.NO_KEY)).to_be_visible()
     expect(page.get_by_role("button", name="Senden")).to_be_visible()
 
 

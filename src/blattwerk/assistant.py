@@ -36,9 +36,10 @@ from pydantic_ai.usage import UsageLimits
 from starlette.concurrency import run_in_threadpool
 
 from blattwerk import assistant_agent, db, remote, sheets
-from blattwerk.assistant_account import NO_CONSENT, SUMS, budget, chosen, key_for
+from blattwerk.assistant_account import NO_CONSENT, SUMS, budget, chosen
 from blattwerk.assistant_agent import CAP, weigh
 from blattwerk.assistant_diff import changes, grouped
+from blattwerk.assistant_keys import key_for
 from blattwerk.auth import Admin, Assisted, digest
 from blattwerk.db import Con, Id, Whole
 
