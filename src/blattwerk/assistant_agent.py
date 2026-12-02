@@ -211,7 +211,7 @@ class OneSheet(WrapperToolset[None]):
 @functools.cache
 def traced() -> list[Instrumentation]:
     """Traces of each run, its calls of the model and its tools, sent to the collector that
-    ``BLATTWERK_OTLP_TRACES`` names (such as http://tempo:4318/v1/traces). Without it, none.
+    ``BLATTWERK_OTLP_TRACES`` names (on the VPS http://alloy:4318/v1/traces). Without it, none.
 
     A trace carries names, times, token counts and the cache's hit rate, and nothing of what a
     teacher wrote or of her sheet."""
