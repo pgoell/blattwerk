@@ -7,7 +7,7 @@ import httpx
 from assistant_kit import TEXT, added, ask, one, scripted, version_of
 from pydantic_ai.messages import ModelResponse
 from pydantic_ai.models.function import DeltaToolCall, FunctionModel
-from ui import sheet
+from ui import sheet, user
 
 from blattwerk import assistant, assistant_agent, db
 
@@ -69,3 +69,25 @@ def test_a_sheet_deleted_under_a_run_at_work_stops_the_run(server, teacher, monk
     assert events[-1] == {"type": "done", "state": "stopped"}
     assert left() == [0, 0, 0, 0]
     assert assistant.LIVE == {}
+
+
+def test_another_teachers_delete_touches_neither_the_proposal_nor_its_copy(
+    server, teacher, monkeypatch
+):
+    model, _ = scripted(
+        ("get_sheet", {}),
+        lambda results: ("add_block", {**TEXT, "version": version_of(results)}),
+        lambda results: (
+            "answer",
+            {"text": "Da.", "groups": [{"name": "Neu", "blocks": [added(results)]}]},
+        ),
+    )
+    monkeypatch.setattr(assistant_agent, "model", lambda *paid: model)
+    made = sheet(teacher, [])
+    _, events = ask(server, teacher, made["id"], "Schreib Hallo.", made["version"])
+    assert one(events, "done")["state"] == "preview"
+
+    assert user().delete(f"/api/sheets/{made['id']}").status_code == 404
+    assert left() == [2, 1, 1, 1]
+    taken = teacher.post(f"/api/chat/runs/{events[0]['run']}/close", json={"taken": []})
+    assert taken.status_code == 200

@@ -166,12 +166,14 @@ def duplicate(sheet_id: Id, user: Teacher, con: Con) -> dict:
     )
 
 
-# Called with a sheet's id just before the sheet is deleted, by who has work under way on it.
+# Called with a sheet's id just before its owner deletes it, by who has work under way on it.
 LEAVING: list[Callable[[sqlite3.Connection, int], None]] = []
 
 
 @router.delete("/sheets/{sheet_id}")
 def delete(sheet_id: Id, user: Teacher, con: Con) -> dict:
+    # Hers, or nothing below happens: who listens in LEAVING acts on the sheet's id alone.
+    find(con, sheet_id, user)
     touch_stored(con, sheet_id, user)
     for told in LEAVING:
         told(con, sheet_id)
