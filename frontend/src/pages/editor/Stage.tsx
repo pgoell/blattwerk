@@ -5,10 +5,10 @@ import { boxed, type Page } from "../../sheet";
 import { anchorOf } from "../../cells";
 import { holdName } from "./Tool";
 import { idOf, grouped } from "./palette";
-import { useTools } from "./useTools";
+import { useAssistant } from "./useAssistant";
 import SheetFrame from "./SheetFrame";
 
-export default function Stage({ s: session }: { s: ReturnType<typeof useTools> }) {
+export default function Stage({ s: session }: { s: ReturnType<typeof useAssistant> }) {
   const at = session.at;
   const away = session.away;
   const blocks = session.blocks;

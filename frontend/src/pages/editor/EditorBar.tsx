@@ -1,5 +1,5 @@
 // The bar: the title, the commands that fit, and the clash.
-import { CircleHelp, ClipboardPaste, Copy, CopyPlus, ChevronDown, Ellipsis, Eye, FileDown, MessageSquare, Paintbrush, PanelLeft, PanelRight, Redo2, Scissors, Trash2, Undo2, Ungroup } from "lucide-react";
+import { CircleHelp, ClipboardPaste, Copy, CopyPlus, ChevronDown, Ellipsis, Eye, FileDown, MessageSquare, Paintbrush, PanelLeft, PanelRight, Redo2, Scissors, Sparkles, Trash2, Undo2, Ungroup } from "lucide-react";
 import Feedback from "../../components/Feedback";
 import { Switch } from "../../components/Switch";
 import Variants from "../../components/Variants";
@@ -8,9 +8,9 @@ import { newer } from "../../saves";
 import Format from "../Format";
 import { holdName, Tool } from "./Tool";
 import { span, CLASH_BAR } from "./palette";
-import { useTools } from "./useTools";
+import { useAssistant } from "./useAssistant";
 
-export default function EditorBar({ s: session }: { s: ReturnType<typeof useTools> }) {
+export default function EditorBar({ s: session }: { s: ReturnType<typeof useAssistant> }) {
   const asNew = session.asNew;
   const back = session.back;
   const bar = session.bar;
@@ -113,6 +113,12 @@ export default function EditorBar({ s: session }: { s: ReturnType<typeof useTool
           <span className="hint" role="status">
             {!dirty ? "Gespeichert" : !saver || saver.failed || saver.clash ? "Nicht gespeichert" : "Speichert …"}
           </span>
+          {session.may && (
+            <button type="button" className={`ai${session.chatting ? " on" : ""}`} aria-label="Assistent" aria-pressed={session.chatting} onClick={() => session.setChatting(!session.chatting)}>
+              <Sparkles size={14} aria-hidden />
+              <span className="words">Assistent</span>
+            </button>
+          )}
           <Tool icon={Undo2} label="Rückgängig" data-tour="undo" disabled={!hist.past.length} onClick={undo} />
           <Tool icon={Redo2} label="Wiederholen" disabled={!hist.future.length} onClick={redo} />
           <i className="sep" />

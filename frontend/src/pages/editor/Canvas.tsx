@@ -28,6 +28,8 @@ import { useTemplates } from "./useTemplates";
 import { usePick } from "./usePick";
 import { useMenus } from "./useMenus";
 import { useTools } from "./useTools";
+import { useAssistant } from "./useAssistant";
+import ChatDrawer from "./ChatDrawer";
 import type { Opened } from "./palette";
 import type { EditorProps } from "./props";
 import EditorMain from "./EditorMain";
@@ -64,7 +66,7 @@ export default function Canvas({ file, user, reload, over, choice, asNew, discar
   const useTemplatesOut = useTemplates(usePrintOut);
   const usePickOut = usePick(useTemplatesOut);
   const useMenusOut = useMenus(usePickOut);
-  const session = useTools(useMenusOut);
+  const session = useAssistant(useTools(useMenusOut));
   return (
     <EditorMain s={session}>
       <EditorBar s={session} />
@@ -72,6 +74,7 @@ export default function Canvas({ file, user, reload, over, choice, asNew, discar
       <Stage s={session} />
       <FormatPanel s={session} />
       <EditorMenus s={session} />
+      {session.may && session.chatting && <ChatDrawer s={session} />}
     </EditorMain>
   );
 }

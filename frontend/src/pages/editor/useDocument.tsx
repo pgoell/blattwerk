@@ -4,7 +4,7 @@ import { NEWER } from "../../components/Variants";
 import type { Hist } from "../../history";
 import { drop as dropFault, note } from "../../fault";
 import { dropOwed, newer, onNewer, owe, takeOwed, useSaves } from "../../saves";
-import { lengthened, mathsHeight, overFoot, sizeOf, tall, type Block, type MathsProps, type Page } from "../../sheet";
+import { lengthened, mathsHeight, overFoot, sizeOf, tall, type Block, type Doc, type MathsProps, type Page } from "../../sheet";
 import { made } from "../../zahlenmauer";
 import { generate, kept as keptMaths } from "../Maths";
 import { onOwedLanded } from "../maths/landed";
@@ -31,7 +31,14 @@ export function useDocument(session: EditorProps) {
   const [help, setHelp] = useState<{ id: string; page: number } | null>(null);
   // The same as it stands after every change so far, drawn or not: a change knows at once what the one before left.
   const live = useRef(hist);
-  const setHist = (step: (h: typeof hist) => typeof hist) => draw((live.current = step(live.current)));
+  // While the assistant works on the sheet, and while its proposal lies over it, the sheet takes no change: the
+  // model's copy was made of the sheet as it stands, and what she accepts is laid over just that.
+  const asleep = useRef(false);
+  const setHist = (step: (h: typeof hist) => typeof hist) => void (asleep.current || draw((live.current = step(live.current))));
+  // The assistant's proposal as the sheet shows it. It is drawn in place of the sheet and is no step of its history:
+  // nothing of it is saved until she has said yes, and undo has nothing to take back meanwhile.
+  const [preview, setPreview] = useState<Doc | null>(null);
+  const shown: Hist = preview ? { past: [], doc: preview, future: [] } : hist;
   // A Lineatur on lines stored too short for its text grows to its rows once the fonts are in, as a Karo does on
   // load. No step to undo: the sheet opens so.
   useEffect(() => {
@@ -106,5 +113,5 @@ export function useDocument(session: EditorProps) {
     addEventListener("focus", focus);
     return () => removeEventListener("focus", focus);
   }, []);
-    return Object.assign(session, { hist, draw, help, setHelp, live, setHist, title, setTitle, saver, named, newerSheet, pdfWaits, setPdfWaits, dialogState });
+    return Object.assign(session, { hist: shown, preview, setPreview, asleep, draw, help, setHelp, live, setHist, title, setTitle, saver, named, newerSheet, pdfWaits, setPdfWaits, dialogState });
 }

@@ -147,7 +147,7 @@ const mergeKey = useRef("");
   const cell = cellOf(pages[page]);
   const mine = pages[page].guides ?? NONE;
   // Read here and not from the saver alone, which hears of a change only after it is drawn.
-  const dirty = !saver || saver.unsaved || hist.doc !== saver.saved.doc || title !== saver.saved.title;
+  const dirty = !saver || saver.unsaved || (session.preview ? session.live.current.doc : hist.doc) !== saver.saved.doc || title !== saver.saved.title;
   const loose = (mod & LOOSE) > 0;
   const k = fit * zoom;
   zoomNow.current = zoom;
