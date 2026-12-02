@@ -329,7 +329,7 @@ def test_the_admin_pages_loads_and_links_that_fail_say_so_and_a_try_does_them(ad
     mend()
     with page.expect_response("**/api/admin/users"):
         users.get_by_role("button", name=AGAIN).click()
-    expect(rows).to_have_text(["admin@example.com (Admin)Passwort-Link"])
+    expect(rows).to_have_text(["admin@example.com (Admin)AssistentPasswort-Link"])
     with page.expect_response("**/api/admin/leftovers") as got:
         lines.filter(has_text=folders).get_by_role("button", name=AGAIN).click()
     assert got.value.status == 200
