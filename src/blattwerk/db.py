@@ -177,6 +177,80 @@ CREATE TABLE IF NOT EXISTS folder_files (
     type TEXT NOT NULL,
     PRIMARY KEY (entry_id, upload_id)
 );
+-- The chat assistant. A thread is one chat about one sheet: `history` is what the model has
+-- seen so far, as pydantic-ai stores its messages. A run is one message of the teacher and the
+-- answer to it. While it runs, the model writes to a copy of the sheet, a row of `sheets` that
+-- `chat_drafts` marks: a marked row is in no list and counts for no plan. `token` is the hash of
+-- the key the tools use for the run, and `base` the sheet as it was when the run began. `cost`
+-- is the run's price in US dollars as far as it is known, and `own_key` says that the account's
+-- own key paid it, not the server's.
+CREATE TABLE IF NOT EXISTS chat_threads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    sheet_id INTEGER NOT NULL REFERENCES sheets (id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    history TEXT NOT NULL DEFAULT '[]',
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS chat_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    thread_id INTEGER NOT NULL REFERENCES chat_threads (id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    sheet_id INTEGER NOT NULL REFERENCES sheets (id) ON DELETE CASCADE,
+    token TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT 'running',
+    ask TEXT NOT NULL,
+    answer TEXT NOT NULL DEFAULT '',
+    steps TEXT NOT NULL DEFAULT '[]',
+    groups TEXT NOT NULL DEFAULT '[]',
+    base TEXT NOT NULL,
+    base_version INTEGER NOT NULL,
+    provider TEXT NOT NULL DEFAULT '',
+    model TEXT NOT NULL DEFAULT '',
+    effort TEXT NOT NULL DEFAULT '',
+    requests INTEGER NOT NULL DEFAULT 0,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_read_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_write_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    cost REAL,
+    own_key INTEGER NOT NULL DEFAULT 0,
+    error TEXT NOT NULL DEFAULT '',
+    started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ended TEXT
+);
+-- An account's own key for a provider of models ("anthropic" or "openrouter"), encrypted with
+-- BLATTWERK_KEYS_SECRET. `hint` is its last four characters, the only part ever shown again.
+CREATE TABLE IF NOT EXISTS assistant_keys (
+    user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    provider TEXT NOT NULL DEFAULT 'anthropic',
+    secret TEXT NOT NULL,
+    hint TEXT NOT NULL,
+    set_by INTEGER,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+-- What the admin set for everyone (the one row with user_id 0) and what an account chose for
+-- itself. An empty model, effort or thinking means the default one step up: the admin's for an
+-- account, the server's for the admin. `models` is the admin's list of what accounts may choose.
+-- A model with a slash, such as "anthropic/claude-sonnet-4.5", is one of OpenRouter; `router_model`
+-- is the admin's default for a run that an OpenRouter key pays.
+CREATE TABLE IF NOT EXISTS assistant_settings (
+    user_id INTEGER PRIMARY KEY,
+    model TEXT NOT NULL DEFAULT '',
+    router_model TEXT NOT NULL DEFAULT '',
+    effort TEXT NOT NULL DEFAULT '',
+    thinking TEXT NOT NULL DEFAULT '',
+    models TEXT NOT NULL DEFAULT '[]'
+);
+CREATE TABLE IF NOT EXISTS chat_drafts (
+    sheet_id INTEGER PRIMARY KEY REFERENCES sheets (id) ON DELETE CASCADE,
+    run_id INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS chat_threads_sheet ON chat_threads (sheet_id);
+CREATE INDEX IF NOT EXISTS chat_runs_thread ON chat_runs (thread_id);
+CREATE INDEX IF NOT EXISTS chat_runs_sheet ON chat_runs (sheet_id);
+CREATE INDEX IF NOT EXISTS chat_drafts_run ON chat_drafts (run_id);
 CREATE INDEX IF NOT EXISTS seats_school ON seats (school_id);
 CREATE INDEX IF NOT EXISTS folder_sheets_school ON folder_sheets (school_id);
 CREATE INDEX IF NOT EXISTS folder_files_upload ON folder_files (upload_id);

@@ -55,7 +55,9 @@ def public(row: sqlite3.Row | None, user: sqlite3.Row) -> dict:
 @router.get("/sheets")
 def sheets(user: Teacher, con: Con) -> list[dict]:
     rows = con.execute(
-        f"SELECT {COLUMNS} FROM sheets WHERE user_id = ? ORDER BY updated DESC, id DESC",
+        # The assistant's copy of a sheet is no sheet of the teacher's list.
+        f"SELECT {COLUMNS} FROM sheets WHERE user_id = ?"
+        " AND id NOT IN (SELECT sheet_id FROM chat_drafts) ORDER BY updated DESC, id DESC",
         (user["id"],),
     )
     return [public(row, user) for row in rows]

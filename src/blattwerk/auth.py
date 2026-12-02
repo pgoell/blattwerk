@@ -74,6 +74,33 @@ def current_user(con: Con, session: Annotated[str | None, Cookie()] = None) -> s
 User = Annotated[sqlite3.Row, Depends(current_user)]
 
 
+# What the tools of the chat assistant call, as the route's method and path. A run's key opens
+# nothing else: no list of sheets, no new sheet, no delete.
+RUN_CALLS = {
+    ("GET", "/api/sheets/{sheet_id}"),
+    ("PATCH", "/api/sheets/{sheet_id}"),
+    ("GET", "/api/sheets/{sheet_id}/preview.png"),
+    ("POST", "/api/maths"),
+    ("POST", "/api/uploads"),
+    ("GET", "/api/uploads/{upload_id}"),
+    ("GET", "/api/templates"),
+    ("POST", "/api/feedback"),
+}
+
+
+def fence_run(con: sqlite3.Connection, request: Request, run_id: int) -> None:
+    """403 for a call that a run's key does not open, or for another sheet than the run's copy."""
+    route = request.scope.get("route")
+    if (request.method, getattr(route, "path", "")) not in RUN_CALLS:
+        raise HTTPException(403)
+    if "sheet_id" in request.path_params:
+        draft = con.execute(
+            "SELECT sheet_id FROM chat_drafts WHERE run_id = ?", (run_id,)
+        ).fetchone()
+        if not draft or str(draft["sheet_id"]) != str(request.path_params["sheet_id"]):
+            raise HTTPException(403)
+
+
 def token_user(con: sqlite3.Connection, request: Request, token: str) -> sqlite3.Row:
     """The user an API token belongs to. A bad token is a try per IP: 429 after TRIES of them.
 
@@ -99,6 +126,16 @@ def token_user(con: sqlite3.Connection, request: Request, token: str) -> sqlite3
                 " WHERE oauth_grants.id = ?",
                 (int(parts[1]),),
             ).fetchone()
+        elif parts[0] == "ba":
+            # The key of one run of the chat assistant: good while the run goes, and only for
+            # the calls of RUN_CALLS on the run's own copy of the sheet.
+            table = ""
+            row = con.execute(
+                "SELECT chat_runs.id AS token_id, chat_runs.token AS hash,"
+                " chat_runs.state != 'running' AS expired, users.* FROM chat_runs"
+                " JOIN users ON users.id = chat_runs.user_id WHERE chat_runs.id = ?",
+                (int(parts[1]),),
+            ).fetchone()
     if not row or not hmac.compare_digest(row["hash"], digest(token)):
         key = f"token:{request.client.host if request.client else ''}"
         con.execute(
@@ -114,6 +151,9 @@ def token_user(con: sqlite3.Connection, request: Request, token: str) -> sqlite3
     if row["expired"]:
         # Not a guess, so no try is counted: the program refreshes its token.
         raise HTTPException(401)
+    if not table:
+        fence_run(con, request, row["token_id"])
+        return row
     with suppress(sqlite3.Error):
         con.execute(
             f"UPDATE {table} SET last_used = CURRENT_TIMESTAMP WHERE id = ?", (row["token_id"],)

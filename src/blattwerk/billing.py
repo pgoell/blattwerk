@@ -100,9 +100,12 @@ def allow_new(con: sqlite3.Connection, user: sqlite3.Row) -> None:
     cap = free_count()
     if cap is None or effective(user) == "paid":
         return
-    count = con.execute("SELECT count(*) FROM sheets WHERE user_id = ?", (user["id"],)).fetchone()[
-        0
-    ]
+    # The assistant's copy of a sheet is not a sheet of the plan.
+    count = con.execute(
+        "SELECT count(*) FROM sheets WHERE user_id = ?"
+        " AND id NOT IN (SELECT sheet_id FROM chat_drafts)",
+        (user["id"],),
+    ).fetchone()[0]
     if count >= cap:
         raise HTTPException(402, FULL)
 
