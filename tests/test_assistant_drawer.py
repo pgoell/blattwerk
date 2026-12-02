@@ -77,10 +77,14 @@ def stored(teacher):
     return {b["id"]: b["props"].get("text") for b in doc["pages"][0]["blocks"]}
 
 
-def ask(page, text):
+def ask(page, text, ends=True):
+    """Sends `text` and, with `ends`, waits for the run to end: Stopp stands in the form from the key press to
+    the stream's last event. A run starts a Node child for the tools, which takes seconds on a busy machine."""
     field = page.get_by_label("Nachricht an den Assistenten")
     field.fill(text)
     field.press("Enter")
+    if ends:
+        expect(page.get_by_role("button", name="Stopp")).to_have_count(0, timeout=60_000)
 
 
 def test_no_button_without_the_switch(editor):
@@ -223,7 +227,7 @@ def test_stopp_ends_a_run_and_the_sheet_is_hers_again(chat):
         yield {0: DeltaToolCall(name="get_sheet", json_args="{}", tool_call_id="c1")}
 
     page, _ = chat(FunctionModel(stream_function=stream))
-    ask(page, "Mach etwas Langes.")
+    ask(page, "Mach etwas Langes.", ends=False)
     expect(page.locator(".steps [role=status]")).to_be_visible()
     page.get_by_role("button", name="Stopp").click()
     expect(page.get_by_text("Gestoppt. Das Blatt ist wie zuvor.")).to_be_visible()
