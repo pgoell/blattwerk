@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 
 import httpx
 from assistant_kit import TEXT, added, ask, one, scripted, version_of
@@ -68,6 +69,11 @@ def test_an_edit_is_a_preview_and_the_sheet_stays(server, teacher, monkeypatch):
     # Nor the sheet's whole schema, which three of the MCP's tools carry: 690 000 characters,
     # read again at every call, were most of what a request cost (some 285 000 tokens).
     assert sum(len(json.dumps(t.parameters_json_schema)) for t in tools.values()) < 6_000
+    # Each tool is said in three short sentences at most: what it does, when to use it, when not.
+    for name, tool in tools.items():
+        said = (tool.description or "").split("\n\n")[0]
+        assert 2 <= len(re.findall(r"[.](?: |$)", said, re.M)) <= 3, (name, said)
+        assert len(said) < 220, (name, said)
 
     # The sheet is as it was, and the copy is in no list.
     stored = teacher.get(f"/api/sheets/{made['id']}").json()
