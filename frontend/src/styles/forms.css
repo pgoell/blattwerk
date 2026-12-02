@@ -77,6 +77,9 @@ ul.rows li { margin: 0; padding: 6px 0; border-top: 1px solid var(--line); }
 ul.rows li:first-child { border-top: 0; }
 ul.clips audio { flex: 1; min-width: 0; }
 ul.rows li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* A switch in a row is as wide as its words, and its name does not take the row's free room. */
+ul.rows li .sw { width: auto; flex: none; }
+ul.rows li .sw > span { flex: none; }
 .link {
   overflow-wrap: anywhere; user-select: all; font: 12px/1.5 var(--mono);
   background: var(--well); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px;

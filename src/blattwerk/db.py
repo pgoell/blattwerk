@@ -30,6 +30,7 @@ ID = re.compile("[1-9][0-9]*")
 # plan, paid_until and renewal are the account's plan. A database from before them gains the
 # columns in ensure_plan: CREATE TABLE IF NOT EXISTS does not add a column.
 # toured says that the account has seen the editor's tour, on whatever device.
+# assistant says that the account may use the chat assistant. An admin switches it, per account.
 USERS = """(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE,
@@ -39,7 +40,8 @@ USERS = """(
     plan TEXT NOT NULL DEFAULT 'free',
     paid_until TEXT,
     renewal TEXT NOT NULL DEFAULT 'none',
-    toured INTEGER NOT NULL DEFAULT 0
+    toured INTEGER NOT NULL DEFAULT 0,
+    assistant INTEGER NOT NULL DEFAULT 0
 )"""
 TEMPLATES = """(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -250,6 +252,7 @@ PLAN_COLUMNS = (
     ("paid_until", "TEXT"),
     ("renewal", "TEXT NOT NULL DEFAULT 'none'"),
     ("toured", "INTEGER NOT NULL DEFAULT 0"),
+    ("assistant", "INTEGER NOT NULL DEFAULT 0"),
 )
 
 

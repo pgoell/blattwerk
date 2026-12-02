@@ -92,3 +92,20 @@ def test_non_admin_sees_no_alert_and_no_admin_page(admin_page, leftover):
     expect(page.get_by_role("heading", name="Seite nicht gefunden")).to_be_visible()
     expect(page.get_by_role("alert")).to_have_count(0)
     expect(page.get_by_text(leftover)).to_have_count(0)
+
+
+def test_admin_gives_an_account_the_assistant_with_a_switch(admin_page):
+    client = admin()
+    teacher = user("lehrerin@example.com")
+    page = admin_page(client)
+    switch = page.get_by_role("switch", name="Assistent für lehrerin@example.com")
+    expect(switch).to_have_attribute("aria-checked", "false")
+    switch.click()
+    expect(switch).to_have_attribute("aria-checked", "true")
+    assert teacher.get("/api/me").json()["assistant"] is True
+    # The admin's own switch has not moved.
+    expect(page.get_by_role("switch", name="Assistent für admin@example.com")).to_have_attribute(
+        "aria-checked", "false"
+    )
+    page.reload()
+    expect(switch).to_have_attribute("aria-checked", "true")

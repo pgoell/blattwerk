@@ -145,6 +145,16 @@ def current_admin(user: User) -> sqlite3.Row:
 Admin = Annotated[sqlite3.Row, Depends(current_admin)]
 
 
+def current_assisted(user: User) -> sqlite3.Row:
+    # 404, as for the admin: the assistant does not exist for an account without the switch.
+    if not user["assistant"]:
+        raise HTTPException(404)
+    return user
+
+
+Assisted = Annotated[sqlite3.Row, Depends(current_assisted)]
+
+
 def limit(con: sqlite3.Connection, key: str, tries: int = TRIES) -> None:
     # Kept in the database, so a restart does not hand out fresh tries.
     con.execute("DELETE FROM attempts WHERE created <= datetime('now', ?)", (f"-{WINDOW} seconds",))
@@ -196,6 +206,7 @@ def public(user: sqlite3.Row) -> dict:
         "email": user["email"],
         "admin": bool(user["admin"]),
         "toured": bool(user["toured"]),
+        "assistant": bool(user["assistant"]),
         **view(user),
     }
 
@@ -259,6 +270,10 @@ def delete_account(user: User, response: Response, con: Con) -> dict:
             log.exception("Could not remember the left over folder %s", folder)
     response.delete_cookie("session")
     return {}
+
+
+class Switched(BaseModel):
+    on: bool
 
 
 class NewToken(BaseModel):
@@ -380,6 +395,17 @@ def reset(body: Reset, response: Response, con: Con) -> dict:
 def users(admin: Admin, con: Con) -> list[dict]:
     rows = con.execute("SELECT * FROM users ORDER BY id")
     return [{**public(row), "created": row["created"]} for row in rows]
+
+
+@router.post("/admin/users/{user_id}/assistant")
+def switch_assistant(user_id: Id, body: Switched, admin: Admin, con: Con) -> dict:
+    """Gives the account the chat assistant, or takes it away."""
+    row = con.execute(
+        "UPDATE users SET assistant = ? WHERE id = ? RETURNING *", (int(body.on), user_id)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404)
+    return {**public(row), "created": row["created"]}
 
 
 @router.get("/admin/leftovers")

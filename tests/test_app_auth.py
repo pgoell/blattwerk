@@ -127,6 +127,8 @@ def test_admin_calls_do_not_exist_for_others():
     assert teacher.get("/api/admin/users").status_code == 404
     assert teacher.post("/api/admin/invites").status_code == 404
     assert teacher.post("/api/admin/users/1/reset").status_code == 404
+    assert teacher.post("/api/admin/users/1/assistant", json={"on": True}).status_code == 404
+    assert teacher.get("/api/me").json()["assistant"] is False
 
 
 def test_admin_invites_and_resets():
@@ -152,3 +154,28 @@ def test_admin_invites_and_resets():
     assert teacher.get("/api/me").status_code == 401
     login = {"email": "a@example.com", "password": "ganz-neu-geheim"}
     assert teacher.post("/api/login", json=login).status_code == 200
+
+
+def test_admin_switches_the_assistant_per_account():
+    admin = user("admin@example.com", admin=True)
+    teacher = user("a@example.com")
+    other = user("b@example.com")
+    teacher_id = teacher.get("/api/me").json()["id"]
+    # Off for everyone at first, the admin too.
+    assert [u["assistant"] for u in admin.get("/api/admin/users").json()] == [False, False, False]
+
+    on = admin.post(f"/api/admin/users/{teacher_id}/assistant", json={"on": True})
+    assert on.json()["assistant"] is True
+    assert on.json()["email"] == "a@example.com"
+    assert teacher.get("/api/me").json()["assistant"] is True
+    assert other.get("/api/me").json()["assistant"] is False
+
+    assert (
+        admin.post(f"/api/admin/users/{teacher_id}/assistant", json={"on": False}).json()[
+            "assistant"
+        ]
+        is False
+    )
+    assert teacher.get("/api/me").json()["assistant"] is False
+    assert admin.post("/api/admin/users/99/assistant", json={"on": True}).status_code == 404
+    assert admin.post(f"/api/admin/users/{teacher_id}/assistant", json={}).status_code == 422

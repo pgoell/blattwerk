@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, post, type User } from "../api";
+import { Switch } from "../components/Switch";
 import { attempt } from "../fault";
 import { signed } from "../saves";
 
@@ -34,6 +35,14 @@ export default function Admin() {
       const made = await signed(post<{ token: string }>(path));
       setLink({ label, url: `${location.origin}/${page}/${made.token}` });
     });
+
+  // The switch shows the server's answer, so a refused change leaves it where it was.
+  function switchAssistant(user: User, on: boolean) {
+    attempt("Der Assistent konnte nicht umgeschaltet werden.", async () => {
+      const changed = await signed(post<User>(`/admin/users/${user.id}/assistant`, { on }));
+      setUsers((all) => all.map((one) => (one.id === changed.id ? changed : one)));
+    });
+  }
 
   function createSchool(e: React.FormEvent) {
     e.preventDefault();
@@ -121,10 +130,12 @@ export default function Admin() {
       </div>
       <div className="card">
         <label>Konten</label>
+        <p className="hint">„Assistent“ gibt dem Konto den Chat im Editor. Jede Nachricht dort kostet Geld.</p>
         <ul className="rows">
           {users.map((user) => (
             <li key={user.id}>
               <span>{user.email}{user.admin && " (Admin)"}</span>
+              <Switch label="Assistent" name={`Assistent für ${user.email}`} on={user.assistant} onChange={(on) => switchAssistant(user, on)} />
               <button type="button" className="plain" onClick={() => make("Der Passwort-Link konnte nicht erstellt werden.", `/admin/users/${user.id}/reset`, "passwort", `Neues Passwort für ${user.email}`)}>
                 Passwort-Link
               </button>
