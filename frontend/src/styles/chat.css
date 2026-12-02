@@ -112,3 +112,5 @@
   .chat { position: fixed; z-index: 3500; top: 0; right: 0; bottom: 0; width: min(360px, 100vw); box-shadow: var(--shadow); padding-bottom: env(safe-area-inset-bottom); }
   .editor.chatting > .panel { display: revert; }
 }
+.talk .hello .primary { margin-top: 4px; min-height: 34px; padding: 0 16px; border-color: var(--accent); }
+.talk .hello a { color: var(--accent); }

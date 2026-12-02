@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Check, ChevronRight, History, Plus, Sparkles, Square, Trash2, Undo2, X } from "lucide-react";
 import { cost } from "../../assistant";
+import { attempt } from "../../fault";
 import { open as openOf, stepName, type Group, type Proposal, type Turn, type Votes } from "../../chat";
 import type { Block, Doc } from "../../sheet";
 import { NAMES } from "./palette";
@@ -219,13 +220,23 @@ export default function ChatDrawer({ s: session }: { s: Session }) {
               ))}
             </ul>
           </>
+        ) : session.agreed === false ? (
+          <div className="hello">
+            <h3>Bevor es losgeht</h3>
+            <p>Der Assistent schickt, was du ihm schreibst, und dieses Blatt (Titel, Texte, Aufgaben, Lernwörter und Bilder der Seiten) an den Anbieter des KI-Modells in den USA: Anthropic oder, mit einem Schlüssel von dort, OpenRouter.</p>
+            <p>Schreib keine Namen oder anderen Angaben von Schülerinnen und Schülern auf das Blatt oder in den Chat.</p>
+            <p>Blattomat speichert den Chat bei deinem Blatt, bis du ihn löschst. Deine Zustimmung nimmst du unter Konto zurück.</p>
+            <p>
+              <a href="/datenschutz#assistent" target="_blank" rel="noopener">Datenschutz, Abschnitt 10</a>
+            </p>
+            <button type="button" className="primary" onClick={() => attempt("Die Zustimmung konnte nicht gespeichert werden.", session.agree)}>Einverstanden</button>
+          </div>
         ) : turns.length === 0 ? (
           <div className="hello">
             <p>Sag, was auf dem Blatt anders sein soll, oder frag, wie etwas in Blattomat geht. Jede Änderung siehst du erst als Vorschlag.</p>
             {IDEAS.map((idea) => (
               <button type="button" key={idea} onClick={() => go(idea)}>{idea}</button>
             ))}
-            <p className="hint">Was du schreibst und dein Blatt gehen dafür an den Anbieter des Modells.</p>
           </div>
         ) : (
           turns.map((turn, i) => (
@@ -264,7 +275,7 @@ export default function ChatDrawer({ s: session }: { s: Session }) {
             aria-label="Nachricht an den Assistenten"
             placeholder={proposal ? "Entscheide erst über den Vorschlag" : turns.length ? "Oder sag, was anders sein soll" : "Frag etwas oder sag, was anders sein soll"}
             maxLength={4000}
-            disabled={!!proposal}
+            disabled={!!proposal || !session.agreed}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {

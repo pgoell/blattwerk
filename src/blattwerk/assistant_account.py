@@ -27,6 +27,9 @@ router = APIRouter(prefix="/api")
 NO_KEY = "Für den Assistenten fehlt ein Schlüssel. Trag deinen unter Konto ein."
 
 
+NO_CONSENT = (
+    "Stimm erst zu, dass dein Blatt und deine Nachrichten an den Anbieter des Modells gehen."
+)
 NO_SECRET = "Schlüssel lassen sich auf diesem Server nicht speichern."
 
 
@@ -212,6 +215,27 @@ def set_key(con: sqlite3.Connection, user_id: int, key: str, by: int) -> dict:
         (user_id, provider_of(key), secret, key[-4:], by),
     )
     return key_view(con, user_id)
+
+
+class Agreed(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    on: bool
+
+
+@router.get("/assistant/consent")
+def consent(user: Assisted) -> dict:
+    """Whether the account agreed that its sheet and its messages go to the model's provider."""
+    return {"agreed": bool(user["assistant_agreed"])}
+
+
+@router.post("/assistant/consent")
+def put_consent(body: Agreed, user: Assisted, con: Con) -> dict:
+    """The account agrees, or takes that back: no message goes to a provider without it."""
+    con.execute(
+        "UPDATE users SET assistant_agreed = CASE WHEN ? THEN CURRENT_TIMESTAMP END WHERE id = ?",
+        (int(body.on), user["id"]),
+    )
+    return {"agreed": body.on}
 
 
 @router.get("/assistant/key")

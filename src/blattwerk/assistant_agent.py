@@ -72,7 +72,9 @@ with get_sheet before you change it. Your changes go to a copy that the teacher 
 preview and accepts or rejects, so make exactly what was asked and nothing else.
 
 A question about Blattomat (how to print, where a setting is) needs no tool on the sheet: \
-answer it from the pages you can read with read_doc, and name the button as the teacher sees it.
+answer it from the pages you can read with read_doc, and name the button as the teacher sees it. \
+Two pages are about the app itself: `app/editor.md` (the bar, the panels, the keys) and \
+`app/assistant.md` (how this chat and its proposals work, and what you cannot do).
 
 When you are done, give your answer with `text` (one or two sentences on what you did, or the \
 answer to the question) and `groups`. A group is a set of changed blocks that belong together \
@@ -136,6 +138,10 @@ def model(key: str, provider: str, name: str) -> Model:
     return AnthropicModel(name, provider=AnthropicProvider(api_key=key))
 
 
+# The pages about the app itself, which only the assistant in the editor reads.
+HELP = Path(__file__).parent / "help"
+
+
 def docs() -> Path:
     if "BLATTWERK_DOCS" in os.environ:
         return Path(os.environ["BLATTWERK_DOCS"])
@@ -150,13 +156,15 @@ def instructions() -> str:
 
 
 def read_doc(path: str) -> str:
-    """Read one page of the guide, such as `blocks/uhr.md` or `teacher-does.md`.
+    """Read one page of the guide, such as `blocks/uhr.md`, `teacher-does.md` or `app/editor.md`.
 
     Args:
         path: the page as the guide links to it, relative to the guide's folder.
     """
-    root = docs().resolve()
-    file = (root / path.removeprefix("blattomat://okf/")).resolve()
+    path = path.removeprefix("blattomat://okf/")
+    # The pages about the app are the server's own; all others are the guide's.
+    root = (HELP if path.startswith("app/") else docs()).resolve()
+    file = (root / path.removeprefix("app/")).resolve()
     if file.suffix != ".md" or not file.is_file() or not file.is_relative_to(root):
         return f"No page {path}. The index names every page."
     return file.read_text(encoding="utf-8")

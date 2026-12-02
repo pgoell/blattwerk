@@ -36,7 +36,7 @@ from pydantic_ai.usage import UsageLimits
 from starlette.concurrency import run_in_threadpool
 
 from blattwerk import assistant_agent, db, remote, sheets
-from blattwerk.assistant_account import SUMS, budget, chosen, key_for
+from blattwerk.assistant_account import NO_CONSENT, SUMS, budget, chosen, key_for
 from blattwerk.assistant_agent import CAP, weigh
 from blattwerk.assistant_diff import changes, grouped
 from blattwerk.auth import Admin, Assisted, digest
@@ -268,6 +268,8 @@ async def work(
 
 @router.post("/sheets/{sheet_id}/chat")
 def chat(sheet_id: Id, body: Ask, request: Request, user: Assisted, con: Con) -> StreamingResponse:
+    if not user["assistant_agreed"]:
+        raise HTTPException(403, NO_CONSENT)
     key, provider, own = key_for(con, user)
     left = budget(con, user["id"])
     if not own and 0 < left["limit"] <= left["spent"]:

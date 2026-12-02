@@ -31,6 +31,8 @@ ID = re.compile("[1-9][0-9]*")
 # columns in ensure_plan: CREATE TABLE IF NOT EXISTS does not add a column.
 # toured says that the account has seen the editor's tour, on whatever device.
 # assistant says that the account may use the chat assistant. An admin switches it, per account.
+# assistant_agreed is when the account agreed that its sheet and its messages go to the model's
+# provider, empty while it has not or has taken that back.
 USERS = """(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE,
@@ -41,7 +43,8 @@ USERS = """(
     paid_until TEXT,
     renewal TEXT NOT NULL DEFAULT 'none',
     toured INTEGER NOT NULL DEFAULT 0,
-    assistant INTEGER NOT NULL DEFAULT 0
+    assistant INTEGER NOT NULL DEFAULT 0,
+    assistant_agreed TEXT
 )"""
 TEMPLATES = """(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -332,6 +335,7 @@ PLAN_COLUMNS = (
     ("renewal", "TEXT NOT NULL DEFAULT 'none'"),
     ("toured", "INTEGER NOT NULL DEFAULT 0"),
     ("assistant", "INTEGER NOT NULL DEFAULT 0"),
+    ("assistant_agreed", "TEXT"),
 )
 
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, type Refusal } from "../api";
+import { api, post, type Refusal } from "../api";
 import { EFFORT, KEY, PROVIDER, cached, cost, count, put, tokens, type Choice, type Key, type Sum, type Usage } from "../assistant";
 import { attempt, status } from "../fault";
 import { signed } from "../saves";
@@ -35,6 +35,7 @@ export default function AccountAssistant() {
   const [key, setKey] = useState<Key | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [agreed, setAgreed] = useState<boolean>();
   // Under the key's field: why the key was not taken. Gone with the next typing.
   const [fieldNote, setFieldNote] = useState("");
   const field = useRef<HTMLInputElement>(null);
@@ -47,6 +48,7 @@ export default function AccountAssistant() {
     // Quiet when one fails: the card shows what came.
     signed(api<Key>("/assistant/key")).then(setKey, () => {});
     signed(api<Usage>("/assistant/usage")).then(setUsage, () => {});
+    signed(api<{ agreed: boolean }>("/assistant/consent")).then((got) => setAgreed(got.agreed), () => {});
     loadChoice();
   }, []);
 
@@ -96,6 +98,28 @@ export default function AccountAssistant() {
     <div className="card assistant">
       <label>Assistent</label>
       <p className="hint">Der Assistent ist der Chat im Editor. Er ändert dein Blatt, wenn du es bestätigst, und erklärt dir Blattomat.</p>
+      {agreed !== undefined && (
+        <>
+          <strong>Zustimmung</strong>
+          {agreed ? (
+            <ul className="rows">
+              <li>
+                <span className="hint">Du hast zugestimmt, dass deine Nachrichten und das geöffnete Blatt an den Anbieter des KI-Modells gehen.</span>
+                <button type="button" className="plain" onClick={() => attempt("Die Zustimmung konnte nicht zurückgezogen werden.", async () => setAgreed((await signed(post<{ agreed: boolean }>("/assistant/consent", { on: false }))).agreed))}>
+                  Zustimmung zurückziehen
+                </button>
+              </li>
+            </ul>
+          ) : (
+            <p className="hint">Du hast noch nicht zugestimmt, dass deine Nachrichten und das geöffnete Blatt an den Anbieter des KI-Modells gehen. Der Assistent fragt dich im Editor danach.</p>
+          )}
+          <p>
+            <a href="/datenschutz#assistent" target="_blank" rel="noopener">
+              Was an den Anbieter geht: Datenschutz, Abschnitt 10
+            </a>
+          </p>
+        </>
+      )}
       {key && (
         <>
           <strong>Schlüssel</strong>

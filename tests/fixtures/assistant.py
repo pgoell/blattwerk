@@ -12,7 +12,8 @@ def teacher(monkeypatch):
     client = user()
     con = db.open_db()
     con.execute(
-        "UPDATE users SET assistant = 1 WHERE id = ?", (client.get("/api/me").json()["id"],)
+        "UPDATE users SET assistant = 1, assistant_agreed = CURRENT_TIMESTAMP WHERE id = ?",
+        (client.get("/api/me").json()["id"],),
     )
     con.close()
     return client

@@ -14,7 +14,8 @@ ROUTED = "sk-or-v1-" + "b" * 40 + "QRST"
 def allow(client):
     con = db.open_db()
     con.execute(
-        "UPDATE users SET assistant = 1 WHERE id = ?", (client.get("/api/me").json()["id"],)
+        "UPDATE users SET assistant = 1, assistant_agreed = CURRENT_TIMESTAMP WHERE id = ?",
+        (client.get("/api/me").json()["id"],),
     )
     con.close()
     return client
@@ -178,3 +179,11 @@ def test_admin_sees_everyones_use_and_sets_a_key_for_an_account(opened):
     page.get_by_role("button", name="Schlüssel entfernen für lehrerin@example.com").click()
     expect(row).to_contain_text("Schlüssel von Blattomat")
     assert teacher.get("/api/assistant/key").json()["own"] is False
+
+
+def test_teacher_takes_her_consent_back_on_the_konto_page(opened):
+    teacher = allow(user())
+    page = opened(teacher, "/konto")
+    page.get_by_role("button", name="Zustimmung zurückziehen").click()
+    expect(page.get_by_text("Du hast noch nicht zugestimmt")).to_be_visible()
+    assert teacher.get("/api/assistant/consent").json() == {"agreed": False}

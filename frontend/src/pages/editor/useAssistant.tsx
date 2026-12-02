@@ -31,6 +31,9 @@ export function useAssistant(session: ReturnType<typeof useTools>) {
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [votes, setVotes] = useState<Votes>({});
   const [meter, setMeter] = useState<Meter | null>(null);
+  // Whether she agreed that her sheet and her messages go to the model's provider. Unknown until the server says.
+  const [agreed, setAgreed] = useState<boolean>();
+  const agree = () => signed(post<{ agreed: boolean }>("/assistant/consent", { on: true })).then((got) => here.current && setAgreed(got.agreed));
   const run = useRef<{ id?: number; stop: AbortController; halt?: boolean } | null>(null);
   const local = useRef(0);
   const here = useRef(true);
@@ -71,6 +74,7 @@ export function useAssistant(session: ReturnType<typeof useTools>) {
   }
   useEffect(() => {
     if (!may) return;
+    signed(api<{ agreed: boolean }>("/assistant/consent")).then((got) => here.current && setAgreed(got.agreed), () => {});
     loadThreads().then(async (got) => {
       const waits = got.preview;
       if (!waits || !here.current) return;
@@ -113,7 +117,7 @@ export function useAssistant(session: ReturnType<typeof useTools>) {
 
   async function send(typed: string) {
     const text = typed.trim();
-    if (!text || running || proposal) return;
+    if (!text || running || proposal || !agreed) return;
     if (text.startsWith("/")) return command(text);
     const began = Date.now();
     const stop = new AbortController();
@@ -192,5 +196,5 @@ export function useAssistant(session: ReturnType<typeof useTools>) {
   }
   const decideAll = (vote: boolean) => proposal && decide(openOf(proposal, votes), vote);
 
-  return Object.assign(session, { may, chatting, setChatting, turns, thread, threads, listing, setListing, running, proposal, votes, meter, send, stopRun, decide, decideAll, resume, forget, fresh, loadThreads });
+  return Object.assign(session, { may, chatting, setChatting, turns, thread, threads, listing, setListing, running, proposal, votes, meter, agreed, agree, send, stopRun, decide, decideAll, resume, forget, fresh, loadThreads });
 }

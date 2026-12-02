@@ -49,12 +49,13 @@ def chat(editor, monkeypatch):
     """The editor of a teacher with the assistant, its drawer open, on a sheet of three texts."""
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
 
-    def start(model, **more):
+    def start(model, agreed=True, **more):
         monkeypatch.setattr(assistant_agent, "model", lambda *paid: model)
         teacher = user()
         con = db.open_db()
         con.execute(
-            "UPDATE users SET assistant = 1 WHERE id = ?", (teacher.get("/api/me").json()["id"],)
+            "UPDATE users SET assistant = 1, assistant_agreed = ? WHERE id = ?",
+            ("2026-12-02 10:00:00" if agreed else None, teacher.get("/api/me").json()["id"]),
         )
         con.close()
         page = editor(
@@ -260,3 +261,24 @@ def test_an_admin_sees_cost_and_context_and_a_teacher_does_not(chat):
     expect(box).to_contain_text("in 1 Anfrage dieses Chats")
     expect(box.get_by_role("listitem")).to_have_count(5)
     expect(box).to_contain_text("Anleitung")
+
+
+def test_no_message_goes_before_she_agrees_and_she_can_take_it_back(chat):
+    model = scripted(("answer", {"text": "Gern.", "groups": []}))[0]
+    page, teacher = chat(model, agreed=False)
+    field = page.get_by_label("Nachricht an den Assistenten")
+    expect(field).to_be_disabled()
+    # The server holds the same line: a message sent past the drawer is refused.
+    (listed,) = teacher.get("/api/sheets").json()
+    body = {"text": "Hallo", "version": listed["version"]}
+    assert teacher.post(f"/api/sheets/{listed['id']}/chat", json=body).status_code == 403
+    expect(page.get_by_role("link", name="Datenschutz, Abschnitt 10")).to_have_attribute(
+        "href", "/datenschutz#assistent"
+    )
+    page.get_by_role("button", name="Einverstanden").click()
+    expect(field).to_be_enabled()
+    ask(page, "Hallo")
+    expect(page.get_by_text("Gern.")).to_be_visible()
+    assert teacher.get("/api/assistant/consent").json() == {"agreed": True}
+    assert teacher.post("/api/assistant/consent", json={"on": False}).json() == {"agreed": False}
+    assert teacher.post(f"/api/sheets/{listed['id']}/chat", json=body).status_code == 403
