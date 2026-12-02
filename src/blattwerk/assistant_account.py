@@ -16,7 +16,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from blattwerk.assistant_keys import key_for
+from blattwerk.assistant_keys import key_for, opened
 from blattwerk.auth import Admin, Assisted
 from blattwerk.db import Con
 
@@ -201,13 +201,15 @@ def admin_usage(admin: Admin, con: Con) -> dict:
     accounts = []
     for row in rows:
         own = usage_of(con, row["id"])
+        # A key stored under another secret is as good as none, here as on the account's page.
+        hint = row["hint"] if opened(con, row["id"]) else None
         accounts.append(
             {
                 "id": row["id"],
                 "email": row["email"],
                 "assistant": bool(row["assistant"]),
-                "own": row["hint"] is not None,
-                "hint": row["hint"] or "",
+                "own": hint is not None,
+                "hint": hint or "",
                 "month": own["month"],
                 "all": own["all"],
             }

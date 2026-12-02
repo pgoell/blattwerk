@@ -153,7 +153,7 @@ export default function ChatDrawer({ s: session }: { s: Session }) {
     setText("");
     void session.send(what);
   };
-  const share = meter ? Math.min(1, meter.used / meter.window) : 0;
+  const share = meter?.window ? Math.min(1, meter.used / meter.window) : 0;
   return (
     <aside className="chat" aria-label="Assistent">
       <header>
@@ -186,7 +186,8 @@ export default function ChatDrawer({ s: session }: { s: Session }) {
             {meter.unpriced > 0 && ", ohne die Anfragen ohne Preis"}. <code>{meter.model}</code>
           </p>
           <p>
-            Im Kontext: {meter.used.toLocaleString("de-DE")} von {meter.window.toLocaleString("de-DE")} Token
+            Im Kontext: {meter.used.toLocaleString("de-DE")}
+            {meter.window ? ` von ${meter.window.toLocaleString("de-DE")}` : ""} Token
           </p>
           <ul>
             {PARTS.map(([key, name]) => (

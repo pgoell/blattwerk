@@ -64,7 +64,9 @@ You are the assistant inside Blattomat's editor. A teacher has one worksheet ope
 to you in German. Answer in German, briefly and plainly, with "du".
 
 You work on that one sheet. Every tool already knows it, so no tool takes a sheet_id. Read it \
-with get_sheet before you change it. Your changes go to a copy that the teacher sees as a \
+with get_sheet before you change it. The tools do not spell out a block's props: before you \
+write a block type for the first time in a chat, read its page, such as `blocks/uhr.md`. \
+Your changes go to a copy that the teacher sees as a \
 preview and accepts or rejects, so make exactly what was asked and nothing else.
 
 A question about Blattomat (how to print, where a setting is) needs no tool on the sheet: \
@@ -176,6 +178,30 @@ def read_doc(path: str) -> str:
     return file.read_text(encoding="utf-8")
 
 
+# What the model is told of a block's props and of a whole doc, in place of their schema.
+LOOSE = {
+    "props": "the block's settings, as its page lists them: read `blocks/<type>.md` with"
+    " read_doc before you write a type for the first time. Partial is fine.",
+    "doc": "the whole sheet, in the shape get_sheet gives. Read `page-model.md` and the page"
+    " of each block type you write with read_doc first.",
+}
+
+
+def slim(schema: dict[str, Any]) -> dict[str, Any]:
+    """A tool's schema as the model gets it: without `sheet_id`, and without the sheet's own
+    schema. Three tools carry that whole schema, some 230 000 characters each, and every call
+    of the model would read it again. The guide's pages say the same, one block type a page,
+    and the model reads only those it needs; the tool itself still refuses what does not fit."""
+    properties = {
+        key: {"type": "object", "description": LOOSE[key]} if key in LOOSE else value
+        for key, value in schema.get("properties", {}).items()
+        if key != "sheet_id"
+    }
+    required = [key for key in schema.get("required", []) if key != "sheet_id"]
+    rest = {key: value for key, value in schema.items() if key not in ("definitions", "$defs")}
+    return {**rest, "properties": properties, "required": required}
+
+
 class OneSheet(WrapperToolset[None]):
     """The MCP tools that work on a sheet, with the sheet fixed: the model names none."""
 
@@ -190,13 +216,7 @@ class OneSheet(WrapperToolset[None]):
             if name not in found:
                 continue
             tool = found[name]
-            schema = dict(tool.tool_def.parameters_json_schema)
-            schema["properties"] = {
-                key: value
-                for key, value in schema.get("properties", {}).items()
-                if key != "sheet_id"
-            }
-            schema["required"] = [key for key in schema.get("required", []) if key != "sheet_id"]
+            schema = slim(tool.tool_def.parameters_json_schema)
             kept[name] = dataclasses.replace(
                 tool, tool_def=dataclasses.replace(tool.tool_def, parameters_json_schema=schema)
             )

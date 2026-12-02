@@ -206,7 +206,8 @@ def test_admin_sets_blattomats_key_on_the_page_with_no_word_to_the_server(opened
     expect(page.get_by_text("Das ist kein Schlüssel von Anthropic oder OpenRouter")).to_be_visible()
     field.fill(OWN)
     field.press("Enter")
-    expect(page.get_by_text("Schlüssel von Anthropic")).to_be_visible()
+    # The row of the key, not the label of the model's field below, which has the same words.
+    expect(page.locator("ul.rows").get_by_text("Schlüssel von Anthropic")).to_be_visible()
     expect(page.get_by_text("WXYZ")).to_be_visible()
     expect(page.get_by_label("Anderen Schlüssel für Blattomat eintragen")).to_have_value("")
     assert teacher.get("/api/assistant/key").json()["server"] is True

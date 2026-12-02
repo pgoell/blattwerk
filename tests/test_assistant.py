@@ -65,6 +65,9 @@ def test_an_edit_is_a_preview_and_the_sheet_stays(server, teacher, monkeypatch):
     assert all(
         "sheet_id" not in t.parameters_json_schema.get("properties", {}) for t in tools.values()
     )
+    # Nor the sheet's whole schema, which three of the MCP's tools carry: 690 000 characters,
+    # read again at every call, were most of what a request cost (some 285 000 tokens).
+    assert sum(len(json.dumps(t.parameters_json_schema)) for t in tools.values()) < 6_000
 
     # The sheet is as it was, and the copy is in no list.
     stored = teacher.get(f"/api/sheets/{made['id']}").json()
@@ -256,7 +259,7 @@ def test_what_the_model_thought_is_a_step_and_an_admin_reads_the_meter(
     con.close()
     read = teacher.get(f"/api/chats/{thread}/meter").json()
     assert read["runs"] == 1
-    assert read["window"] == assistant.WINDOW
+    assert read["window"] == assistant.window(read["model"]) == 1_000_000
     assert read["used"] > 0
     assert set(read["parts"]) == {"guide", "tools", "asks", "results", "answers"}
     # The guide and the tools are most of a first call.
@@ -273,3 +276,12 @@ def test_traces_go_out_only_where_a_collector_is_named_and_carry_no_content(monk
     (made,) = assistant_agent.traced()
     assert made.settings.include_content is False
     assistant_agent.traced.cache_clear()
+
+
+def test_the_window_is_the_models_own():
+    assert assistant.window("claude-opus-5-5") == 1_000_000
+    assert assistant.window("anthropic/claude-sonnet-5.5") == 1_000_000
+    assert assistant.window("claude-haiku-4-5") == 200_000
+    assert assistant.window("anthropic/claude-haiku-4.5") == 200_000
+    # A model of another maker: nothing here knows its window, and the ring shows none.
+    assert assistant.window("mistralai/mistral-large") == 0
