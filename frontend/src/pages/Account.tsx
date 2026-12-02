@@ -4,6 +4,7 @@ import { attempt, status } from "../fault";
 import { signed } from "../saves";
 import { mark, wipe } from "../clip";
 import { useBackdrop } from "../components/useBackdrop";
+import AccountAssistant from "./AccountAssistant";
 
 // `created` and `last_used` are UTC, "YYYY-MM-DD HH:MM:SS".
 type Token = { id: number; name: string; created: string; last_used: string | null };
@@ -203,6 +204,7 @@ export default function Account({ user, onGone }: { user: User; onGone: () => vo
           Abmelden
         </button>
       </div>
+      {user.assistant && <AccountAssistant />}
       <div className="card">
         <label>Zugang für Claude</label>
         <p className="hint">Claude ist ein KI-Assistent der Firma Anthropic aus den USA. Du schreibst Claude in ganzen Sätzen, was du brauchst, und Claude macht daraus Arbeitsblätter.</p>

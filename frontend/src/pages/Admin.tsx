@@ -3,6 +3,7 @@ import { api, post, type User } from "../api";
 import { Switch } from "../components/Switch";
 import { attempt } from "../fault";
 import { signed } from "../saves";
+import AdminAssistant from "./AdminAssistant";
 
 // The folder of a deleted account that would not go. `since` is UTC, "YYYY-MM-DD HH:MM:SS".
 type Leftover = { folder: string; since: string; error: string };
@@ -150,6 +151,7 @@ export default function Admin() {
           ))}
         </ul>
       </div>
+      <AdminAssistant />
     </main>
   );
 }
