@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type Refusal } from "../api";
-import { EFFORT, KEY, THINKING, cost, count, put, tokens, type Defaults, type Everyone, type Key, type Row } from "../assistant";
+import { EFFORT, KEY, PROVIDER, THINKING, cost, count, put, tokens, type Defaults, type Everyone, type Key, type Row } from "../assistant";
 import { attempt } from "../fault";
 import { signed } from "../saves";
 import { Stats } from "./AccountAssistant";
@@ -20,6 +20,10 @@ export default function AdminAssistant() {
   const [keyFor, setKeyFor] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
   const [keyNote, setKeyNote] = useState("");
+  // Blattomat's own key, for every account without one, and what is typed into its field.
+  const [house, setHouse] = useState<Key | null>(null);
+  const [houseTyped, setHouseTyped] = useState("");
+  const [houseNote, setHouseNote] = useState("");
 
   function fill(got: Defaults) {
     setDefaults(got);
@@ -31,6 +35,7 @@ export default function AdminAssistant() {
   useEffect(() => {
     attempt("Die Einstellungen des Assistenten konnten nicht geladen werden.", () => signed(api<Defaults>("/admin/assistant/settings")).then(fill));
     attempt("Der Verbrauch des Assistenten konnte nicht geladen werden.", loadUsage);
+    attempt("Der Schlüssel des Assistenten konnte nicht geladen werden.", () => signed(api<Key>("/admin/assistant/key")).then(setHouse));
   }, []);
 
   const edit = (change: Partial<typeof form>) => {
@@ -57,6 +62,29 @@ export default function AdminAssistant() {
       },
       (s, err) => (s === "422" ? `Die Einstellungen wurden nicht angenommen: ${(err as Refusal).problems?.join(", ") ?? "ein Name passt nicht."}` : undefined),
     );
+  }
+
+  function saveHouse(e: React.FormEvent) {
+    e.preventDefault();
+    const key = houseTyped.trim();
+    if (!KEY.test(key)) return setHouseNote("Das ist kein Schlüssel von Anthropic oder OpenRouter: er beginnt mit sk-ant- oder sk-or-.");
+    attempt(
+      "Der Schlüssel konnte nicht gespeichert werden.",
+      async () => {
+        setHouse(await signed(put<Key>("/admin/assistant/key", { key })));
+        setHouseTyped("");
+        setHouseNote("Gespeichert.");
+      },
+      (s) => (s === "422" ? "Der Schlüssel wurde nicht angenommen. Kopiere ihn noch einmal ganz." : undefined),
+    );
+  }
+
+  function removeHouse() {
+    if (!confirm("Schlüssel von Blattomat entfernen? Konten ohne eigenen Schlüssel bekommen dann keine Antwort mehr, außer der Server nennt selbst einen.")) return;
+    attempt("Der Schlüssel konnte nicht entfernt werden.", async () => {
+      setHouse(await signed(api<Key>("/admin/assistant/key", { method: "DELETE" })));
+      setHouseNote("");
+    });
   }
 
   function openKey(row: Row) {
@@ -91,6 +119,30 @@ export default function AdminAssistant() {
 
   return (
     <>
+      {house && (
+        <form className="card assistant" onSubmit={saveHouse}>
+          <label htmlFor="ai-house">Assistent: Schlüssel</label>
+          <p className="hint">Mit diesem Schlüssel antwortet der Assistent jedem Konto, das keinen eigenen hat. Er kommt von Anthropic oder OpenRouter, und was die Konten verbrauchen, zahlst du dort.</p>
+          {house.own ? (
+            <ul className="rows">
+              <li>
+                <span>
+                  Schlüssel von {PROVIDER[house.provider]}
+                  <br />
+                  <span className="hint">endet auf <code>{house.hint}</code></span>
+                </span>
+                <button type="button" className="plain" onClick={removeHouse}>Entfernen</button>
+              </li>
+            </ul>
+          ) : (
+            <p className="hint">{house.named ? "Gerade gilt der Schlüssel, den der Server selbst nennt. Einer von hier geht ihm vor." : "Noch ist keiner gesetzt: der Assistent antwortet nur Konten mit eigenem Schlüssel."}</p>
+          )}
+          <input id="ai-house" type="password" autoComplete="off" spellCheck={false} aria-label={house.own ? "Anderen Schlüssel für Blattomat eintragen" : "Schlüssel für Blattomat eintragen"} placeholder="sk-ant-… oder sk-or-…" value={houseTyped} onChange={(e) => (setHouseTyped(e.target.value), setHouseNote(""))} />
+          <p className="hint">Blattomat speichert ihn verschlüsselt und zeigt ihn nie wieder, nur seine letzten vier Zeichen.</p>
+          <button type="submit" className="primary">Schlüssel speichern</button>
+          <p className="hint" role="status">{houseNote}</p>
+        </form>
+      )}
       {defaults && (
         <form className="card assistant" onSubmit={save}>
           <label>Assistent: Modell und Aufwand</label>

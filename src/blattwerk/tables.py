@@ -205,9 +205,18 @@ CREATE TABLE IF NOT EXISTS chat_runs (
     ended TEXT
 );
 -- An account's own key for a provider of models ("anthropic" or "openrouter"), encrypted with
--- BLATTWERK_KEYS_SECRET. `hint` is its last four characters, the only part ever shown again.
+-- the server's secret. `hint` is its last four characters, the only part ever shown again.
+-- `assistant_house_key` is Blattomat's own key, set by an admin: one row, with user_id 0.
 CREATE TABLE IF NOT EXISTS assistant_keys (
     user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    provider TEXT NOT NULL DEFAULT 'anthropic',
+    secret TEXT NOT NULL,
+    hint TEXT NOT NULL,
+    set_by INTEGER,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS assistant_house_key (
+    user_id INTEGER PRIMARY KEY CHECK (user_id = 0),
     provider TEXT NOT NULL DEFAULT 'anthropic',
     secret TEXT NOT NULL,
     hint TEXT NOT NULL,

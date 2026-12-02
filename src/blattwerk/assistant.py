@@ -36,9 +36,10 @@ from pydantic_ai.usage import UsageLimits
 from starlette.concurrency import run_in_threadpool
 
 from blattwerk import assistant_agent, db, remote, sheets
-from blattwerk.assistant_account import NO_CONSENT, SUMS, budget, chosen, key_for
+from blattwerk.assistant_account import NO_CONSENT, SUMS, budget, chosen
 from blattwerk.assistant_agent import CAP, weigh
 from blattwerk.assistant_diff import changes, grouped
+from blattwerk.assistant_keys import key_for
 from blattwerk.auth import Admin, Assisted, digest
 from blattwerk.db import Con, Id, Whole
 
@@ -74,8 +75,18 @@ CALLS = 15
 SECONDS = 90
 
 
-# How much a model reads at most in one call, in tokens: what the admin's ring is full at.
-WINDOW = 200_000
+# The models of Anthropic that read at most 200 000 tokens in one call. Every other Claude from
+# 4.6 on reads a million.
+SMALL = ("claude-haiku-4", "claude-sonnet-4-5", "claude-opus-4-5", "claude-opus-4-1", "claude-3")
+
+
+def window(model: str) -> int:
+    """How many tokens the model reads at most in one call: what the admin's ring is full at.
+    0 for a model that is not a Claude, whose window nothing here knows."""
+    name = model.removeprefix("anthropic/").replace(".", "-")
+    if not name.startswith("claude-"):
+        return 0
+    return 200_000 if name.startswith(SMALL) else 1_000_000
 
 
 # The runs at work in this process, each with the handle that stops it.
@@ -409,7 +420,7 @@ def meter(thread_id: Id, admin: Admin, con: Con) -> dict:
     return {
         **sums,
         "model": last["model"] if last else "",
-        "window": WINDOW,
+        "window": window(last["model"]) if last else 0,
         "used": used,
         "parts": {name: round(used * size / whole) for name, size in parts.items()},
     }

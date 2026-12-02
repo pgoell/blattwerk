@@ -1,74 +1,29 @@
 """What an account brings to a run of the chat assistant, and what its runs cost.
 
-The model's provider is paid with a key, of Anthropic or of OpenRouter. An account may bring
-its own (or an admin sets one for it): it is stored encrypted with ``BLATTWERK_KEYS_SECRET`` and
-never shown again. An account without one runs on the server's ``ANTHROPIC_API_KEY`` or
-``OPENROUTER_API_KEY``, if there is one, up to the admin's budget a month. The admin sets the
-model, the effort and the thinking for everyone, and the models an account may choose from.
+The model's provider is paid with a key, of Anthropic or of OpenRouter. Whose key that is
+`assistant_keys` knows. An account without one of its own runs on Blattomat's, up to the admin's
+budget a month. The admin sets the model, the effort and the thinking for everyone, and the
+models an account may choose from.
 
-The rest of the app asks three things: `key_for`, `chosen` and `budget`.
+The rest of the app asks two things here: `chosen` and `budget`.
 """
 
-import base64
-import hashlib
 import json
 import os
 import sqlite3
 from typing import Annotated, Literal
 
-from cryptography.fernet import Fernet, InvalidToken
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from blattwerk.assistant_keys import key_for, opened
 from blattwerk.auth import Admin, Assisted
-from blattwerk.db import Con, Id
+from blattwerk.db import Con
 
 router = APIRouter(prefix="/api")
-NO_KEY = "Für den Assistenten fehlt ein Schlüssel. Trag deinen unter Konto ein."
-
-
 NO_CONSENT = (
     "Stimm erst zu, dass dein Blatt und deine Nachrichten an den Anbieter des Modells gehen."
 )
-NO_SECRET = "Schlüssel lassen sich auf diesem Server nicht speichern."
-
-
-class NewKey(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    # A key says whose it is: Anthropic's begin with sk-ant-, OpenRouter's with sk-or-.
-    key: str = Field(min_length=20, max_length=300, pattern=r"^sk-(ant|or)-[A-Za-z0-9_-]+$")
-
-
-def provider_of(key: str) -> str:
-    return "openrouter" if key.startswith("sk-or-") else "anthropic"
-
-
-def vault() -> Fernet:
-    """What encrypts the accounts' keys. Without the secret none is stored, and none is read."""
-    secret = os.environ.get("BLATTWERK_KEYS_SECRET", "").strip()
-    if len(secret) < 16:
-        raise HTTPException(503, NO_SECRET)
-    return Fernet(base64.urlsafe_b64encode(hashlib.sha256(secret.encode()).digest()))
-
-
-def key_for(con: sqlite3.Connection, user: sqlite3.Row) -> tuple[str, str, bool]:
-    """The key that pays a run of the account, its provider, and whether it is the account's."""
-    row = con.execute(
-        "SELECT provider, secret FROM assistant_keys WHERE user_id = ?", (user["id"],)
-    ).fetchone()
-    if row:
-        try:
-            return vault().decrypt(row["secret"].encode()).decode(), row["provider"], True
-        except InvalidToken:
-            # Stored under another secret: as good as none.
-            pass
-    for provider, name in SERVER_KEYS.items():
-        server = os.environ.get(name, "").strip()
-        if server:
-            return server, provider, False
-    raise HTTPException(503, NO_KEY)
-
-
 # The models an admin can offer without typing a name. An admin may also name another: one of
 # Anthropic as its id there, one of OpenRouter as "maker/model", its id there.
 MODELS = ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2")
@@ -84,10 +39,6 @@ Effort = Literal["", "low", "medium", "high", "xhigh", "max"]
 
 
 Thinking = Literal["", "off", "minimal", "low", "medium", "high", "xhigh", "max"]
-
-
-# The server's own keys, in the order they are tried for an account without one.
-SERVER_KEYS = {"anthropic": "ANTHROPIC_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
 
 
 def fits(model: str, provider: str) -> bool:
@@ -190,33 +141,6 @@ def chosen(con: sqlite3.Connection, user_id: int, provider: str) -> dict:
     }
 
 
-def key_view(con: sqlite3.Connection, user_id: int) -> dict:
-    """What an account may know of its key: whose it is, and its last four characters."""
-    row = con.execute(
-        "SELECT provider, hint, created FROM assistant_keys WHERE user_id = ?", (user_id,)
-    ).fetchone()
-    return {
-        "own": bool(row),
-        "provider": row["provider"] if row else "",
-        "hint": row["hint"] if row else "",
-        "since": row["created"] if row else None,
-        # Without a key of its own the account runs on the server's, where there is one.
-        "server": any(os.environ.get(name, "").strip() for name in SERVER_KEYS.values()),
-    }
-
-
-def set_key(con: sqlite3.Connection, user_id: int, key: str, by: int) -> dict:
-    secret = vault().encrypt(key.encode()).decode()
-    con.execute(
-        "INSERT INTO assistant_keys (user_id, provider, secret, hint, set_by)"
-        " VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET provider = excluded.provider,"
-        " secret = excluded.secret, hint = excluded.hint, set_by = excluded.set_by,"
-        " created = CURRENT_TIMESTAMP",
-        (user_id, provider_of(key), secret, key[-4:], by),
-    )
-    return key_view(con, user_id)
-
-
 class Agreed(BaseModel):
     model_config = ConfigDict(extra="forbid")
     on: bool
@@ -236,40 +160,6 @@ def put_consent(body: Agreed, user: Assisted, con: Con) -> dict:
         (int(body.on), user["id"]),
     )
     return {"agreed": body.on}
-
-
-@router.get("/assistant/key")
-def own_key(user: Assisted, con: Con) -> dict:
-    return key_view(con, user["id"])
-
-
-@router.put("/assistant/key")
-def put_key(body: NewKey, user: Assisted, con: Con) -> dict:
-    return set_key(con, user["id"], body.key, user["id"])
-
-
-@router.delete("/assistant/key")
-def delete_key(user: Assisted, con: Con) -> dict:
-    con.execute("DELETE FROM assistant_keys WHERE user_id = ?", (user["id"],))
-    return key_view(con, user["id"])
-
-
-def known(con: sqlite3.Connection, user_id: int) -> None:
-    if not con.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone():
-        raise HTTPException(404)
-
-
-@router.put("/admin/users/{user_id}/assistant-key")
-def admin_put_key(user_id: Id, body: NewKey, admin: Admin, con: Con) -> dict:
-    known(con, user_id)
-    return set_key(con, user_id, body.key, admin["id"])
-
-
-@router.delete("/admin/users/{user_id}/assistant-key")
-def admin_delete_key(user_id: Id, admin: Admin, con: Con) -> dict:
-    known(con, user_id)
-    con.execute("DELETE FROM assistant_keys WHERE user_id = ?", (user_id,))
-    return key_view(con, user_id)
 
 
 def usage_of(con: sqlite3.Connection, user_id: int) -> dict:
@@ -311,13 +201,15 @@ def admin_usage(admin: Admin, con: Con) -> dict:
     accounts = []
     for row in rows:
         own = usage_of(con, row["id"])
+        # A key stored under another secret is as good as none, here as on the account's page.
+        hint = row["hint"] if opened(con, row["id"]) else None
         accounts.append(
             {
                 "id": row["id"],
                 "email": row["email"],
                 "assistant": bool(row["assistant"]),
-                "own": row["hint"] is not None,
-                "hint": row["hint"] or "",
+                "own": hint is not None,
+                "hint": hint or "",
                 "month": own["month"],
                 "all": own["all"],
             }

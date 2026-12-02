@@ -41,20 +41,34 @@ if TYPE_CHECKING:
 CAP = 4_000
 # The tools of frontend/mcp that work on one sheet. The others (a list of all sheets, a new
 # sheet, a copy, a new title) are not the assistant's: it works on the open sheet alone.
-KEPT = (
-    "get_sheet",
-    "replace_doc",
-    "add_block",
-    "update_block",
-    "move_block",
-    "delete_block",
-    "add_page",
-    "set_page",
-    "set_words",
-    "render_preview",
-    "upload_picture",
-    "send_feedback",
-)
+# Each said in three sentences at most: what it does, when to use it, when not.
+KEPT = {
+    "get_sheet": "Read the sheet with its doc and version. Use it before your first change."
+    " Not again after a write, whose answer gives the new version.",
+    "replace_doc": "Write the sheet's whole doc. Use it to start from a recipe or to rebuild"
+    " most of the sheet. Not for a change to a few blocks.",
+    "add_block": "Add one block to a page. Use it for each new block."
+    " Not to change a block that exists.",
+    "update_block": "Change props of one block. Use it for text, numbers and settings."
+    " Not for place or size, and not on a locked block.",
+    "move_block": "Move or resize one block. Use it for layout and to fix a warning."
+    " Not on a locked block.",
+    "delete_block": "Remove one block. Use it when the teacher wants it gone."
+    " Not on a locked block.",
+    "add_page": "Add an empty page. Use it when the blocks no longer fit."
+    " Not while a page has room.",
+    "set_page": "Set a page's orientation and guide lines, or the sheet's grid."
+    " Use it when the teacher asks for one of these. Not to place blocks.",
+    "set_words": "Set the sheet's word list. Use it for the words of linked rulings."
+    " Not for text inside a block.",
+    "render_preview": "See one page as a PNG. Use it once before you say you are done."
+    " Not after every single change.",
+    "upload_picture": "Store an SVG or image for an image block. Use it before add_block"
+    " with type image. Not for shapes that a block type already draws.",
+    "send_feedback": "Report a fault of Blattomat itself to its makers, in German."
+    " Use it when valid input is refused or drawn wrong."
+    " Not for your own mistakes, and never with text or names from the sheet.",
+}
 
 
 # The same words for every teacher, every sheet and every chat: the model's provider keeps
@@ -64,7 +78,9 @@ You are the assistant inside Blattomat's editor. A teacher has one worksheet ope
 to you in German. Answer in German, briefly and plainly, with "du".
 
 You work on that one sheet. Every tool already knows it, so no tool takes a sheet_id. Read it \
-with get_sheet before you change it. Your changes go to a copy that the teacher sees as a \
+with get_sheet before you change it. The tools do not spell out a block's props: before you \
+write a block type for the first time in a chat, read its page, such as `blocks/uhr.md`. \
+Your changes go to a copy that the teacher sees as a \
 preview and accepts or rejects, so make exactly what was asked and nothing else.
 
 A question about Blattomat (how to print, where a setting is) needs no tool on the sheet: \
@@ -162,10 +178,11 @@ def instructions() -> str:
 
 
 def read_doc(path: str) -> str:
-    """Read one page of the guide, such as `blocks/uhr.md`, `teacher-does.md` or `app/editor.md`.
+    """Read one page of the guide. Use it before you write a block type, and for questions
+    about the app. Not for a page you have read in this chat.
 
     Args:
-        path: the page as the guide links to it, relative to the guide's folder.
+        path: the page as the guide links to it, such as `blocks/uhr.md` or `app/editor.md`.
     """
     path = path.removeprefix("blattomat://okf/")
     # The pages about the app are the server's own; all others are the guide's.
@@ -174,6 +191,30 @@ def read_doc(path: str) -> str:
     if file.suffix != ".md" or not file.is_file() or not file.is_relative_to(root):
         return f"No page {path}. The index names every page."
     return file.read_text(encoding="utf-8")
+
+
+# What the model is told of a block's props and of a whole doc, in place of their schema.
+LOOSE = {
+    "props": "the block's settings, as its page lists them: read `blocks/<type>.md` with"
+    " read_doc before you write a type for the first time. Partial is fine.",
+    "doc": "the whole sheet, in the shape get_sheet gives. Read `page-model.md` and the page"
+    " of each block type you write with read_doc first.",
+}
+
+
+def slim(schema: dict[str, Any]) -> dict[str, Any]:
+    """A tool's schema as the model gets it: without `sheet_id`, and without the sheet's own
+    schema. Three tools carry that whole schema, some 230 000 characters each, and every call
+    of the model would read it again. The guide's pages say the same, one block type a page,
+    and the model reads only those it needs; the tool itself still refuses what does not fit."""
+    properties = {
+        key: {"type": "object", "description": LOOSE[key]} if key in LOOSE else value
+        for key, value in schema.get("properties", {}).items()
+        if key != "sheet_id"
+    }
+    required = [key for key in schema.get("required", []) if key != "sheet_id"]
+    rest = {key: value for key, value in schema.items() if key not in ("definitions", "$defs")}
+    return {**rest, "properties": properties, "required": required}
 
 
 class OneSheet(WrapperToolset[None]):
@@ -190,16 +231,12 @@ class OneSheet(WrapperToolset[None]):
             if name not in found:
                 continue
             tool = found[name]
-            schema = dict(tool.tool_def.parameters_json_schema)
-            schema["properties"] = {
-                key: value
-                for key, value in schema.get("properties", {}).items()
-                if key != "sheet_id"
-            }
-            schema["required"] = [key for key in schema.get("required", []) if key != "sheet_id"]
-            kept[name] = dataclasses.replace(
-                tool, tool_def=dataclasses.replace(tool.tool_def, parameters_json_schema=schema)
+            told = dataclasses.replace(
+                tool.tool_def,
+                description=KEPT[name],
+                parameters_json_schema=slim(tool.tool_def.parameters_json_schema),
             )
+            kept[name] = dataclasses.replace(tool, tool_def=told)
         return kept
 
     async def call_tool(

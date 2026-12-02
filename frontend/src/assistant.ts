@@ -3,7 +3,7 @@ import { post } from "./api";
 
 // An account's key, as far as anybody may see it: whose provider, and its last four characters. `server` says that
 // Blattomat has a key of its own, which pays where the account has none.
-export type Key = { own: boolean; provider: "" | "anthropic" | "openrouter"; hint: string; since: string | null; server: boolean };
+export type Key = { own: boolean; provider: "" | "anthropic" | "openrouter"; hint: string; since: string | null; server: boolean; named: boolean };
 // A sum of runs. `cost` is in US dollars and leaves out the `unpriced` runs, whose price the provider did not say.
 export type Sum = { runs: number; requests: number; input_tokens: number; cache_read_tokens: number; cache_write_tokens: number; output_tokens: number; cost: number; unpriced: number; own_key: number };
 // `budget`: what the account may spend a month on Blattomat's key (0 is no limit), and what it has spent there.

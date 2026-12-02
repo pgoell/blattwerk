@@ -114,8 +114,8 @@ The compose file the deploy uses lies there too, `deploy/blattwerk/compose.yaml`
 
 The deploy's compose file sets the container's environment. All of these are optional.
 
-- `BLATTWERK_KEYS_SECRET` encrypts the API keys that accounts store on the Konto page. Without it nobody can store a key of their own. Never change it: the stored keys could no longer be read. It lies in `~/.config/blattwerk/blattwerk.env` on the VPS, outside both repos.
-- `ANTHROPIC_API_KEY` is the server's key, for accounts without one of their own. It belongs in the same env file.
+- `BLATTWERK_KEYS_SECRET` encrypts the API keys stored on the Konto and Admin pages. Without it the server makes a secret itself on first use and keeps it in `keys.secret` in the data folder. Never change it: the stored keys could no longer be read. It lies in `~/.config/blattwerk/blattwerk.env` on the VPS, outside both repos.
+- `ANTHROPIC_API_KEY` is the server's key, for accounts without one of their own. A key that an admin stores on the Admin page goes before it. It belongs in the same env file.
 - `BLATTWERK_BILLING_WEBHOOK_SECRET` signs the payment provider's messages. No provider is chosen yet, and without the secret the webhook route does not exist.
 - `BLATTWERK_OTLP_TRACES` sends each assistant run as a trace, without the messages. The compose file sets it to `http://alloy:4318/v1/traces`: Alloy is the one part of the monitoring stack on `web`, and passes traces on to Tempo.
 

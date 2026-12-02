@@ -187,3 +187,32 @@ def test_teacher_takes_her_consent_back_on_the_konto_page(opened):
     page.get_by_role("button", name="Zustimmung zurückziehen").click()
     expect(page.get_by_text("Du hast noch nicht zugestimmt")).to_be_visible()
     assert teacher.get("/api/assistant/consent").json() == {"agreed": False}
+
+
+def test_admin_sets_blattomats_key_on_the_page_with_no_word_to_the_server(opened, monkeypatch):
+    # A server as it is deployed: it names neither a key nor a secret.
+    boss = admin()
+    teacher = allow(user())
+    page = opened(boss, "/admin")
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    monkeypatch.delenv("BLATTWERK_KEYS_SECRET")
+    page.reload()
+    expect(page.get_by_text("Noch ist keiner gesetzt")).to_be_visible()
+    assert teacher.get("/api/assistant/key").json()["server"] is False
+
+    field = page.get_by_label("Schlüssel für Blattomat eintragen", exact=True)
+    field.fill("kein Schlüssel")
+    field.press("Enter")
+    expect(page.get_by_text("Das ist kein Schlüssel von Anthropic oder OpenRouter")).to_be_visible()
+    field.fill(OWN)
+    field.press("Enter")
+    # The row of the key, not the label of the model's field below, which has the same words.
+    expect(page.locator("ul.rows").get_by_text("Schlüssel von Anthropic")).to_be_visible()
+    expect(page.get_by_text("WXYZ")).to_be_visible()
+    expect(page.get_by_label("Anderen Schlüssel für Blattomat eintragen")).to_have_value("")
+    assert teacher.get("/api/assistant/key").json()["server"] is True
+
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.get_by_role("button", name="Entfernen", exact=True).click()
+    expect(page.get_by_text("Noch ist keiner gesetzt")).to_be_visible()
+    assert teacher.get("/api/assistant/key").json()["server"] is False

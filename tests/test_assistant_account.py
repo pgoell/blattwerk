@@ -10,9 +10,6 @@ OWN = "sk-ant-api03-" + "a" * 40 + "WXYZ"
 
 def test_an_account_brings_its_own_key(server, teacher, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    # No secret on the server: no key is stored.
-    monkeypatch.delenv("BLATTWERK_KEYS_SECRET", raising=False)
-    assert teacher.put("/api/assistant/key", json={"key": OWN}).status_code == 503
     monkeypatch.setenv("BLATTWERK_KEYS_SECRET", "ein-langes-geheimnis-fuer-den-test")
     assert teacher.get("/api/assistant/key").json() == {
         "own": False,
@@ -20,6 +17,7 @@ def test_an_account_brings_its_own_key(server, teacher, monkeypatch):
         "hint": "",
         "since": None,
         "server": False,
+        "named": False,
     }
     for bad in ("", "sk-ant-kurz", "geheim" * 10, OWN + " "):
         assert teacher.put("/api/assistant/key", json={"key": bad}).status_code == 422
