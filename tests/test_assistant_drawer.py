@@ -4,12 +4,12 @@ import asyncio
 import json
 
 import pytest
+from assistant_kit import scripted
 from playwright.sync_api import expect
 from pydantic_ai.models.function import DeltaToolCall, FunctionModel
-from test_assistant import scripted
 from ui import TEXT, at, box, user
 
-from blattwerk import assistant, db
+from blattwerk import assistant_account, assistant_agent, db
 
 NEW = {"type": "text", "page": 1, "x": 20, "y": 150, "props": {"text": "Neu"}}
 
@@ -50,7 +50,7 @@ def chat(editor, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
 
     def start(model, **more):
-        monkeypatch.setattr(assistant, "model", lambda *paid: model)
+        monkeypatch.setattr(assistant_agent, "model", lambda *paid: model)
         teacher = user()
         con = db.open_db()
         con.execute(
@@ -235,7 +235,7 @@ def test_a_refusal_is_said_in_the_chat(chat, monkeypatch):
     page, _ = chat(scripted()[0])
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     ask(page, "Hallo")
-    expect(page.get_by_role("alert").filter(has_text=assistant.NO_KEY)).to_be_visible()
+    expect(page.get_by_role("alert").filter(has_text=assistant_account.NO_KEY)).to_be_visible()
     expect(page.get_by_role("button", name="Senden")).to_be_visible()
 
 

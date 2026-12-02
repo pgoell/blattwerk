@@ -4,6 +4,7 @@ import pytest
 from fixtures.app import cheap as cheap
 from fixtures.app import data_dir as data_dir
 from fixtures.app import server as server
+from fixtures.assistant import teacher as teacher
 from fixtures.editor import IPAD as IPAD
 from fixtures.editor import MEASURED as MEASURED
 from fixtures.editor import NATIVE

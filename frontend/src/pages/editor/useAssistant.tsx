@@ -31,7 +31,7 @@ export function useAssistant(session: ReturnType<typeof useTools>) {
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [votes, setVotes] = useState<Votes>({});
   const [meter, setMeter] = useState<Meter | null>(null);
-  const run = useRef<{ id?: number; stop: AbortController } | null>(null);
+  const run = useRef<{ id?: number; stop: AbortController; halt?: boolean } | null>(null);
   const local = useRef(0);
   const here = useRef(true);
   useEffect(() => () => void (here.current = false), []);
@@ -132,6 +132,8 @@ export function useAssistant(session: ReturnType<typeof useTools>) {
       const hear = (event: Event) => {
         if (!here.current) return;
         if (event.type === "run") {
+          // Stopp pressed before the run had its number: it goes now.
+          if (run.current?.halt) void post(`/chat/runs/${event.run}/stop`).catch(() => stop.abort());
           run.current = { id: event.run, stop };
           setThread((at = event.thread));
         } else if (event.type === "step") turn((t) => ({ ...t, steps: event.state === "start" ? [...t.steps, { id: event.id, tool: event.tool, state: "start" }] : t.steps.map((s) => (s.id === event.id ? { ...s, state: event.state, failed: event.state === "failed" } : s)) }));
@@ -162,7 +164,7 @@ export function useAssistant(session: ReturnType<typeof useTools>) {
     const now = run.current;
     if (!now) return;
     if (now.id) void post(`/chat/runs/${now.id}/stop`).catch(() => now.stop.abort());
-    else now.stop.abort();
+    else now.halt = true;
   }
   // Leaving the sheet in a run ends it. A proposal waits on the server for the next visit.
   useEffect(() => () => run.current?.stop.abort(), []);

@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 
 from blattwerk import (
     assistant,
+    assistant_account,
     auth,
     billing,
     feedback,
@@ -59,6 +60,7 @@ app.include_router(maths.router)
 app.include_router(oauth.router)
 app.include_router(office.router)
 app.include_router(assistant.router)
+app.include_router(assistant_account.router)
 app.include_router(pdf.router)
 app.include_router(remote.router)
 app.include_router(sheets.router)
