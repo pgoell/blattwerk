@@ -216,6 +216,8 @@ CREATE TABLE IF NOT EXISTS chat_runs (
     output_tokens INTEGER NOT NULL DEFAULT 0,
     cost REAL,
     own_key INTEGER NOT NULL DEFAULT 0,
+    -- What the model had read at the run's last call: the tokens, and the characters of each part.
+    context TEXT NOT NULL DEFAULT '',
     error TEXT NOT NULL DEFAULT '',
     started TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     ended TEXT
@@ -241,7 +243,10 @@ CREATE TABLE IF NOT EXISTS assistant_settings (
     router_model TEXT NOT NULL DEFAULT '',
     effort TEXT NOT NULL DEFAULT '',
     thinking TEXT NOT NULL DEFAULT '',
-    models TEXT NOT NULL DEFAULT '[]'
+    models TEXT NOT NULL DEFAULT '[]',
+    -- The admin's row only: what an account may spend a month on the server's key, in US dollars.
+    -- 0 is no limit.
+    budget REAL NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS chat_drafts (
     sheet_id INTEGER PRIMARY KEY REFERENCES sheets (id) ON DELETE CASCADE,

@@ -1,11 +1,12 @@
 """The chat assistant's routes, with a model that is a script: the real tools, on a real port."""
 
+import asyncio
 import json
 
 import httpx
 import pytest
 from pydantic_ai.messages import ModelResponse, ToolReturnPart
-from pydantic_ai.models.function import DeltaToolCall, FunctionModel
+from pydantic_ai.models.function import DeltaThinkingPart, DeltaToolCall, FunctionModel
 from ui import sheet, user
 
 from blattwerk import assistant, db
@@ -373,6 +374,7 @@ def test_the_admin_sets_the_model_and_an_account_chooses_from_the_list(
         "effort": "",
         "thinking": "",
         "models": [],
+        "budget": 0.0,
         "router_model": "",
         "known": list(assistant.MODELS),
         "server": "claude-sonnet-5-5",
@@ -506,3 +508,114 @@ def test_a_key_of_openrouter_runs_a_model_of_openrouter(server, teacher, monkeyp
     # Back on a key of Anthropic, the choice of an OpenRouter model no longer counts.
     assert teacher.put("/api/assistant/key", json={"key": OWN}).json()["provider"] == "anthropic"
     assert teacher.get("/api/assistant/settings").json()["now"]["model"] == "claude-opus-5-5"
+
+
+def test_a_budget_ends_the_month_on_the_servers_key_but_not_on_ones_own(
+    server, teacher, monkeypatch
+):
+    monkeypatch.setenv("BLATTWERK_KEYS_SECRET", "ein-langes-geheimnis-fuer-den-test")
+    admin = user()
+    con = db.open_db()
+    con.execute("UPDATE users SET admin = 1 WHERE id = ?", (admin.get("/api/me").json()["id"],))
+    con.close()
+    monkeypatch.setattr(
+        assistant, "model", lambda *paid: scripted(("answer", {"text": "Hallo.", "groups": []}))[0]
+    )
+    made = sheet(teacher, [])
+    assert admin.put("/api/admin/assistant/settings", json={"budget": 0.5}).json()["budget"] == 0.5
+    assert ask(server, teacher, made["id"], "Hallo", made["version"])[0] == 200
+    con = db.open_db()
+    con.execute("UPDATE chat_runs SET cost = 0.5")
+    con.close()
+    assert teacher.get("/api/assistant/usage").json()["budget"] == {"limit": 0.5, "spent": 0.5}
+    status, _ = ask(server, teacher, made["id"], "Noch einmal", made["version"])
+    assert status == 429
+    # Her own key is hers to pay: the budget does not count there.
+    teacher.put("/api/assistant/key", json={"key": OWN})
+    assert ask(server, teacher, made["id"], "Noch einmal", made["version"])[0] == 200
+    con = db.open_db()
+    con.execute("UPDATE chat_runs SET cost = 9 WHERE own_key")
+    con.close()
+    assert teacher.get("/api/assistant/usage").json()["budget"]["spent"] == 0.5
+
+
+def test_stopp_ends_a_run_at_work_and_frees_the_sheet(server, teacher, monkeypatch):
+    async def stream(messages, info):
+        if sum(isinstance(m, ModelResponse) for m in messages) == 0:
+            yield {0: DeltaToolCall(name="get_sheet", json_args="{}", tool_call_id="c1")}
+        else:
+            await asyncio.sleep(60)
+            yield {0: DeltaToolCall(name="get_sheet", json_args="{}", tool_call_id="c2")}
+
+    monkeypatch.setattr(assistant, "model", lambda *paid: FunctionModel(stream_function=stream))
+    made = sheet(teacher, [])
+    cookie = {"cookie": f"session={teacher.cookies['session']}"}
+    body = {"text": "Mach etwas Langes.", "version": made["version"]}
+    events = []
+    with httpx.stream(
+        "POST", f"{server}/api/sheets/{made['id']}/chat", json=body, headers=cookie, timeout=30
+    ) as answer:
+        for line in answer.iter_lines():
+            if not line.startswith("data: "):
+                continue
+            events.append(json.loads(line[6:]))
+            # The first tool is done and the model is asked again: now she presses Stopp.
+            if events[-1] == {"type": "step", "id": "c1", "state": "done"}:
+                run = events[0]["run"]
+                assert teacher.post(f"/api/chat/runs/{run}/stop").status_code == 200
+    assert events[-1] == {"type": "done", "state": "stopped"}
+    con = db.open_db()
+    assert con.execute("SELECT state FROM chat_runs").fetchone()["state"] == "stopped"
+    assert con.execute("SELECT count(*) AS n FROM chat_drafts").fetchone()["n"] == 0
+    con.close()
+    assert assistant.LIVE == {}
+    monkeypatch.setattr(
+        assistant, "model", lambda *paid: scripted(("answer", {"text": "Da.", "groups": []}))[0]
+    )
+    assert ask(server, teacher, made["id"], "Hallo", made["version"])[0] == 200
+
+
+def test_what_the_model_thought_is_a_step_and_an_admin_reads_the_meter(
+    server, teacher, monkeypatch
+):
+    async def stream(messages, info):
+        yield {0: DeltaThinkingPart(content="Sie will ")}
+        yield {0: DeltaThinkingPart(content="nur einen Gruß.")}
+        args = json.dumps({"text": "Hallo.", "groups": []})
+        yield {1: DeltaToolCall(name=info.output_tools[0].name, json_args=args, tool_call_id="c1")}
+
+    monkeypatch.setattr(assistant, "model", lambda *paid: FunctionModel(stream_function=stream))
+    made = sheet(teacher, [])
+    status, events = ask(server, teacher, made["id"], "Hallo", made["version"])
+    assert status == 200
+    thought = [e for e in events if e["type"] == "think"]
+    assert "".join(e["text"] for e in thought) == "Sie will nur einen Gruß."
+    assert len({e["id"] for e in thought}) == 1
+    thread = one(events, "run")["thread"]
+    (run,) = teacher.get(f"/api/chats/{thread}").json()["runs"]
+    assert run["steps"] == [{"id": thought[0]["id"], "think": "Sie will nur einen Gruß."}]
+
+    # The meter is an admin's: a teacher gets none, an admin one of her own chats only.
+    assert teacher.get(f"/api/chats/{thread}/meter").status_code == 404
+    con = db.open_db()
+    con.execute("UPDATE users SET admin = 1")
+    con.close()
+    read = teacher.get(f"/api/chats/{thread}/meter").json()
+    assert read["runs"] == 1
+    assert read["window"] == assistant.WINDOW
+    assert read["used"] > 0
+    assert set(read["parts"]) == {"guide", "tools", "asks", "results", "answers"}
+    # The guide and the tools are most of a first call.
+    assert read["parts"]["guide"] + read["parts"]["tools"] > read["used"] * 0.8
+    assert abs(sum(read["parts"].values()) - read["used"]) <= len(read["parts"])
+
+
+def test_traces_go_out_only_where_a_collector_is_named_and_carry_no_content(monkeypatch):
+    assistant.traced.cache_clear()
+    monkeypatch.delenv("BLATTWERK_OTLP_TRACES", raising=False)
+    assert assistant.traced() == []
+    assistant.traced.cache_clear()
+    monkeypatch.setenv("BLATTWERK_OTLP_TRACES", "http://127.0.0.1:9/v1/traces")
+    (made,) = assistant.traced()
+    assert made.settings.include_content is False
+    assistant.traced.cache_clear()

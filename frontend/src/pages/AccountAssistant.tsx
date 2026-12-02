@@ -159,6 +159,12 @@ export default function AccountAssistant() {
         <>
           <strong>Verbrauch in diesem Monat</strong>
           <Stats sum={usage.month} title="Verbrauch in diesem Monat" />
+          {usage.budget.limit > 0 && !key?.own && (
+            <p className="hint">
+              Auf dem Schlüssel von Blattomat hast du {cost(usage.budget.spent)} von {cost(usage.budget.limit)} verbraucht.
+              {usage.budget.spent >= usage.budget.limit && " Der Assistent antwortet erst im nächsten Monat wieder, oder gleich mit deinem eigenen Schlüssel."}
+            </p>
+          )}
           {usage.month.unpriced > 0 && <p className="hint">Für {count(usage.month.unpriced)} Anfragen hat der Anbieter keinen Preis genannt: sie fehlen in den Kosten.</p>}
           {usage.days.length > 0 && (
             <details>

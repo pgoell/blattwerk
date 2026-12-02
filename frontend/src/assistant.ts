@@ -6,9 +6,10 @@ import { post } from "./api";
 export type Key = { own: boolean; provider: "" | "anthropic" | "openrouter"; hint: string; since: string | null; server: boolean };
 // A sum of runs. `cost` is in US dollars and leaves out the `unpriced` runs, whose price the provider did not say.
 export type Sum = { runs: number; requests: number; input_tokens: number; cache_read_tokens: number; cache_write_tokens: number; output_tokens: number; cost: number; unpriced: number; own_key: number };
-export type Usage = { month: Sum; all: Sum; days: (Sum & { day: string })[] };
+// `budget`: what the account may spend a month on Blattomat's key (0 is no limit), and what it has spent there.
+export type Usage = { budget: { limit: number; spent: number }; month: Sum; all: Sum; days: (Sum & { day: string })[] };
 export type Choice = { model: string; effort: string; models: string[]; now: { provider: string; model: string; effort: string; thinking: string } };
-export type Defaults = { model: string; router_model: string; effort: string; thinking: string; models: string[]; known: string[]; server: string; router_server: string };
+export type Defaults = { model: string; router_model: string; effort: string; thinking: string; models: string[]; budget: number; known: string[]; server: string; router_server: string };
 export type Row = { id: number; email: string; assistant: boolean; own: boolean; hint: string; month: Sum; all: Sum };
 export type Everyone = { month: Sum; all: Sum; accounts: Row[] };
 

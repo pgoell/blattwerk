@@ -117,6 +117,14 @@ def test_teacher_sees_what_she_used(opened):
     expect(stats).to_contain_text("1,25 $")
     expect(stats).to_contain_text("Anfragen2")
     expect(stats).to_contain_text("60 %")
+    # No budget is set: the card says nothing of one.
+    expect(page.get_by_text("Auf dem Schlüssel von Blattomat hast du")).to_have_count(0)
+    con = db.open_db()
+    con.execute("INSERT INTO assistant_settings (user_id, budget) VALUES (0, 2)")
+    con.close()
+    page.reload()
+    # Only what Blattomat's key paid counts: the run on her own key does not.
+    expect(page.get_by_text("hast du 0,25 $ von 2,00 $ verbraucht.")).to_be_visible()
     page.get_by_text("Die letzten 30 Tage").click()
     expect(page.get_by_role("row", name="Seit Beginn")).to_contain_text("1,25 $")
 
@@ -128,6 +136,7 @@ def test_admin_sets_the_defaults_and_the_list(opened):
     page.get_by_label("Aufwand").select_option("Mittel")
     page.get_by_label("Nachdenken").select_option("Aus")
     page.get_by_role("checkbox", name="claude-haiku-5-5").check()
+    page.get_by_label("Guthaben je Konto und Monat, in US-Dollar").fill("2,50")
     more = page.get_by_label("Weitere Modelle, eins je Zeile")
     more.fill("gemini drei")
     page.get_by_role("button", name="Speichern", exact=True).click()
@@ -137,6 +146,7 @@ def test_admin_sets_the_defaults_and_the_list(opened):
     expect(page.get_by_text("Gespeichert.")).to_be_visible()
     got = boss.get("/api/admin/assistant/settings").json()
     assert got["model"] == "claude-sonnet-5-5"
+    assert got["budget"] == 2.5
     assert (got["effort"], got["thinking"]) == ("medium", "off")
     assert got["models"] == ["claude-haiku-5-5", "google/gemini-3-pro"]
     # A reload shows what was saved.

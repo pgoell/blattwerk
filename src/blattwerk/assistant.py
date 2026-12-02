@@ -14,6 +14,7 @@ never shown again. An account without one runs on the server's ``ANTHROPIC_API_K
 import asyncio
 import base64
 import dataclasses
+import functools
 import hashlib
 import json
 import os
@@ -26,17 +27,33 @@ from typing import Annotated, Any, Literal, cast
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from pydantic import BaseModel, ConfigDict, Field
-from pydantic_ai import Agent, RunContext
-from pydantic_ai.exceptions import AgentRunError
+from pydantic_ai import Agent, CancellationToken, RunContext
+from pydantic_ai.capabilities.instrumentation import Instrumentation
+from pydantic_ai.exceptions import AgentRunError, RunCancelled
 from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.messages import (
     FunctionToolCallEvent,
     FunctionToolResultEvent,
+    ModelMessage,
     ModelMessagesTypeAdapter,
+    ModelResponse,
+    PartDeltaEvent,
+    PartStartEvent,
+    TextPart,
+    ThinkingPart,
+    ThinkingPartDelta,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
 )
 from pydantic_ai.models import Model
 from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
+from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.models.openrouter import OpenRouterModel, OpenRouterModelSettings
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openrouter import OpenRouterProvider
@@ -59,10 +76,18 @@ BUSY = "Der Assistent arbeitet schon an diesem Blatt."
 STALE = "Das Blatt ist noch nicht gespeichert."
 DOWN = "Der Assistent hat nicht geantwortet."
 LONG = "Das hat zu lange gedauert. Versuch es mit einer kleineren Bitte."
+OVER = (
+    "Dein Guthaben beim Assistenten ist für diesen Monat aufgebraucht."
+    " Mit einem eigenen Schlüssel unter Konto geht es weiter."
+)
 # One run: at most this many calls of the model, and this many seconds.
 CALLS = 15
 SECONDS = 90
 CAP = 4_000
+# How much a model reads at most in one call, in tokens: what the admin's ring is full at.
+WINDOW = 200_000
+# The runs at work in this process, each with the handle that stops it.
+LIVE: dict[int, CancellationToken] = {}
 
 # The tools of frontend/mcp that work on one sheet. The others (a list of all sheets, a new
 # sheet, a copy, a new title) are not the assistant's: it works on the open sheet alone.
@@ -206,6 +231,8 @@ class Defaults(BaseModel):
     models: list[Annotated[str, Field(max_length=80, pattern=f"^{NAME}$")]] = Field(
         default_factory=list, max_length=20
     )
+    # What an account may spend a month on the server's key, in US dollars. 0 is no limit.
+    budget: float = Field(default=0, ge=0, le=100_000)
 
 
 def server_model(provider: str = "anthropic") -> str:
@@ -216,13 +243,31 @@ def server_model(provider: str = "anthropic") -> str:
 
 def stored(con: sqlite3.Connection, user_id: int) -> dict:
     row = con.execute(
-        "SELECT model, router_model, effort, thinking, models FROM assistant_settings"
+        "SELECT model, router_model, effort, thinking, models, budget FROM assistant_settings"
         " WHERE user_id = ?",
         (user_id,),
     ).fetchone()
     if not row:
-        return {"model": "", "router_model": "", "effort": "", "thinking": "", "models": []}
+        return {
+            "model": "",
+            "router_model": "",
+            "effort": "",
+            "thinking": "",
+            "models": [],
+            "budget": 0.0,
+        }
     return {**row, "models": json.loads(row["models"])}
+
+
+def budget(con: sqlite3.Connection, user_id: int) -> dict:
+    """What the account may spend this month on the server's key, and what it has spent there.
+    A run on the account's own key is the account's to pay, and counts for nothing here."""
+    spent = con.execute(
+        f"SELECT coalesce(sum(cost), 0) AS spent FROM chat_runs WHERE user_id = ? AND NOT own_key"
+        f" AND {MONTH}",
+        (user_id,),
+    ).fetchone()["spent"]
+    return {"limit": stored(con, 0)["budget"], "spent": spent}
 
 
 def chosen(con: sqlite3.Connection, user_id: int, provider: str) -> dict:
@@ -340,21 +385,78 @@ class OneSheet(WrapperToolset[None]):
         return await super().call_tool(name, {**tool_args, "sheet_id": self.sheet_id}, ctx, tool)
 
 
+@functools.cache
+def traced() -> list[Instrumentation]:
+    """Traces of each run, its calls of the model and its tools, sent to the collector that
+    ``BLATTWERK_OTLP_TRACES`` names (such as http://tempo:4318/v1/traces). Without it, none.
+
+    A trace carries names, times, token counts and the cache's hit rate, and nothing of what a
+    teacher wrote or of her sheet."""
+    endpoint = os.environ.get("BLATTWERK_OTLP_TRACES", "").strip()
+    if not endpoint:
+        return []
+    provider = TracerProvider(resource=Resource.create({"service.name": "blattomat-assistant"}))
+    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
+    quiet = InstrumentationSettings(
+        tracer_provider=provider, include_content=False, include_binary_content=False
+    )
+    return [Instrumentation(settings=quiet)]
+
+
+class Sized(WrapperToolset[None]):
+    """Notes how long the tools' definitions are, for the admin's ring."""
+
+    size = 0
+
+    async def get_tools(self, ctx: RunContext[None]) -> dict[str, ToolsetTool[None]]:
+        found = await super().get_tools(ctx)
+        self.size = sum(
+            len(tool.tool_def.name)
+            + len(tool.tool_def.description or "")
+            + len(json.dumps(tool.tool_def.parameters_json_schema))
+            for tool in found.values()
+        )
+        return found
+
+
 def agent(
     key: str, use: dict, port: int, api: str, token: str, draft_id: int
-) -> Agent[None, Answer]:
+) -> tuple[Agent[None, Answer], Sized]:
     tools = MCPToolset[None](
         f"http://127.0.0.1:{port}/mcp",
         headers={"authorization": f"Bearer {token}", "x-blattomat-api": api},
     )
     guide = FunctionToolset[None]([read_doc])
-    return Agent(
+    sized = Sized(OneSheet(tools, draft_id))
+    made = Agent(
         model(key, use["provider"], use["model"]),
         output_type=Answer,
         instructions=instructions(),
-        toolsets=[OneSheet(tools, draft_id), guide],
+        toolsets=[sized, guide],
         model_settings=settings(use["provider"], use["effort"], use["thinking"]),
+        capabilities=traced(),
     )
+    return made, sized
+
+
+def weigh(messages: list[ModelMessage], tools: int) -> dict:
+    """What the model had read at its last call: the tokens its provider counted, and how many
+    characters each part of it has. The parts share the tokens out, roughly."""
+    parts = {"guide": len(instructions()), "tools": tools, "asks": 0, "results": 0, "answers": 0}
+    used = 0
+    for message in messages:
+        if isinstance(message, ModelResponse):
+            used = message.usage.input_tokens or used
+        for part in message.parts:
+            if isinstance(part, UserPromptPart):
+                parts["asks"] += len(str(part.content))
+            elif isinstance(part, ToolReturnPart):
+                parts["results"] += len(part.model_response_str())
+            elif isinstance(part, TextPart | ThinkingPart):
+                parts["answers"] += len(part.content or "")
+            elif isinstance(part, ToolCallPart):
+                parts["answers"] += len(part.args_as_json_str())
+    return {"used": used, "parts": parts}
 
 
 def blocks(doc: dict) -> dict[str, dict]:
@@ -498,13 +600,26 @@ async def work(
         port = await run_in_threadpool(remote.ensure)
         api = f"http://127.0.0.1:{request.scope['server'][1]}"
         history = ModelMessagesTypeAdapter.validate_json(thread["history"])
-        async with agent(key, use, port, api, token, draft_id).run_stream_events(
+        halt = LIVE[run_id] = CancellationToken()
+        asked, sized = agent(key, use, port, api, token, draft_id)
+        async with asked.run_stream_events(
             ask,
             message_history=history,
             usage_limits=UsageLimits(request_limit=CALLS),
+            cancellation_token=halt,
             timeout=SECONDS,
         ) as events:
             async for item in events:
+                # What the model thought, as its provider sums it up: one step, grown as it comes.
+                thought = ""
+                if isinstance(item, PartStartEvent) and isinstance(item.part, ThinkingPart):
+                    steps.append({"id": f"t{len(steps)}", "think": ""})
+                    thought = item.part.content
+                elif isinstance(item, PartDeltaEvent) and isinstance(item.delta, ThinkingPartDelta):
+                    thought = item.delta.content_delta or ""
+                if thought and steps and "think" in steps[-1]:
+                    steps[-1]["think"] = (steps[-1]["think"] + thought)[:CAP]
+                    yield event("think", id=steps[-1]["id"], text=thought)
                 if isinstance(item, FunctionToolCallEvent):
                     steps.append({"id": item.part.tool_call_id, "tool": item.part.tool_name})
                     yield event("step", **steps[-1], state="start")
@@ -543,15 +658,19 @@ async def work(
                 cache_write_tokens=usage.cache_write_tokens,
                 output_tokens=usage.output_tokens,
                 cost=None if usage.cost is None else float(usage.cost),
+                context=json.dumps(weigh(result.all_messages(), sized.size)),
             )
             yield event("answer", text=result.output.text)
             if changed:
                 run = con.execute("SELECT * FROM chat_runs WHERE id = ?", (run_id,)).fetchone()
                 yield event("preview", **preview(con, run))
-    except asyncio.CancelledError:
-        # The teacher pressed Stopp, or closed the page: what was prepared goes.
-        state, error = "stopped", ""
+    except asyncio.CancelledError, GeneratorExit:
+        # The teacher closed the page: what was prepared goes.
+        state = "stopped"
         raise
+    except RunCancelled:
+        # The teacher pressed Stopp.
+        state = "stopped"
     except TimeoutError:
         error = LONG
         yield event("error", message=LONG)
@@ -559,6 +678,7 @@ async def work(
         error = type(problem).__name__
         yield event("error", message=DOWN)
     finally:
+        LIVE.pop(run_id, None)
         if state in ("failed", "stopped"):
             end(con, run_id, state, error=error, steps=json.dumps(steps))
         con.close()
@@ -568,6 +688,9 @@ async def work(
 @router.post("/sheets/{sheet_id}/chat")
 def chat(sheet_id: Id, body: Ask, request: Request, user: Assisted, con: Con) -> StreamingResponse:
     key, provider, own = key_for(con, user)
+    left = budget(con, user["id"])
+    if not own and 0 < left["limit"] <= left["spent"]:
+        raise HTTPException(429, OVER)
     use = chosen(con, user["id"], provider)
     if not use["model"]:
         raise HTTPException(503, NO_MODEL)
@@ -660,11 +783,40 @@ def close(run_id: Id, body: Close, user: Assisted, con: Con) -> dict:
 
 @router.post("/chat/runs/{run_id}/stop")
 def stop(run_id: Id, user: Assisted, con: Con) -> dict:
-    """Ends a run whose page is gone, so the sheet is free for the next message."""
+    """Stopp: the run ends where it is, and the sheet is free for the next message. A run at
+    work in this process stops itself and says so in its own stream; one whose page and process
+    are gone is ended here."""
     run = own_run(con, run_id, user)
-    if run["state"] == "running":
+    live = LIVE.get(run_id)
+    if live:
+        live.cancel()
+    elif run["state"] == "running":
         end(con, run_id, "stopped")
     return {"id": run_id}
+
+
+@router.get("/chats/{thread_id}/meter")
+def meter(thread_id: Id, admin: Admin, con: Con) -> dict:
+    """For an admin's own chat: what it cost so far, and what the model had read at its last
+    call, as tokens of each part. The parts are the provider's count shared out by length."""
+    own_thread(con, thread_id, admin)
+    sums = con.execute(f"SELECT {SUMS} FROM chat_runs WHERE thread_id = ?", (thread_id,)).fetchone()
+    last = con.execute(
+        "SELECT context, model FROM chat_runs WHERE thread_id = ? AND context != ''"
+        " ORDER BY id DESC LIMIT 1",
+        (thread_id,),
+    ).fetchone()
+    read = json.loads(last["context"]) if last else {}
+    used: int = read.get("used", 0)
+    parts: dict[str, int] = read.get("parts", {})
+    whole = sum(parts.values()) or 1
+    return {
+        **sums,
+        "model": last["model"] if last else "",
+        "window": WINDOW,
+        "used": used,
+        "parts": {name: round(used * size / whole) for name, size in parts.items()},
+    }
 
 
 @router.get("/sheets/{sheet_id}/chats")
@@ -801,6 +953,7 @@ def usage_of(con: sqlite3.Connection, user_id: int) -> dict:
         (user_id,),
     ).fetchall()
     return {
+        "budget": budget(con, user_id),
         "month": dict(
             con.execute(
                 f"SELECT {SUMS} FROM chat_runs WHERE {one} AND {MONTH}", (user_id,)
@@ -848,7 +1001,7 @@ def admin_usage(admin: Admin, con: Con) -> dict:
     }
 
 
-def keep(con: sqlite3.Connection, user_id: int, **columns: str) -> None:
+def keep(con: sqlite3.Connection, user_id: int, **columns: str | float) -> None:
     names = ", ".join(columns)
     marks = ", ".join("?" for _ in columns)
     sets = ", ".join(f"{name} = excluded.{name}" for name in columns)
@@ -912,5 +1065,6 @@ def admin_put_settings(body: Defaults, admin: Admin, con: Con) -> dict:
         effort=body.effort,
         thinking=body.thinking,
         models=json.dumps(list(dict.fromkeys(body.models))),
+        budget=body.budget,
     )
     return defaults_view(con)

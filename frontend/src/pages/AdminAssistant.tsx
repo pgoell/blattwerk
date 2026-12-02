@@ -12,7 +12,7 @@ const ROUTED = /^[a-z0-9-]+\/[A-Za-z0-9._:-]+$/;
 export default function AdminAssistant() {
   const [defaults, setDefaults] = useState<Defaults | null>(null);
   // The form as typed: saved with its button, not with each key.
-  const [form, setForm] = useState({ model: "", router_model: "", effort: "", thinking: "", models: [] as string[], more: "" });
+  const [form, setForm] = useState({ model: "", router_model: "", effort: "", thinking: "", models: [] as string[], more: "", budget: "0" });
   const [formNote, setFormNote] = useState("");
   const [saved, setSaved] = useState(false);
   const [everyone, setEveryone] = useState<Everyone | null>(null);
@@ -24,7 +24,7 @@ export default function AdminAssistant() {
   function fill(got: Defaults) {
     setDefaults(got);
     // The known models are boxes to tick. Any other name stands in the field below them, one a line.
-    setForm({ ...got, models: got.models.filter((name) => got.known.includes(name)), more: got.models.filter((name) => !got.known.includes(name)).join("\n") });
+    setForm({ ...got, models: got.models.filter((name) => got.known.includes(name)), more: got.models.filter((name) => !got.known.includes(name)).join("\n"), budget: String(got.budget).replace(".", ",") });
   }
   const loadUsage = () => signed(api<Everyone>("/admin/assistant/usage")).then(setEveryone);
 
@@ -46,7 +46,9 @@ export default function AdminAssistant() {
     if (wrong) return setFormNote(`„${wrong}“ ist kein Name eines Modells. Anthropic: claude-…, OpenRouter: anbieter/modell.`);
     if (form.model && !ANTHROPIC.test(form.model)) return setFormNote("Das Modell für Anthropic beginnt mit claude-.");
     if (form.router_model && !ROUTED.test(form.router_model)) return setFormNote("Das Modell für OpenRouter heißt anbieter/modell, z. B. anthropic/claude-sonnet-4.5.");
-    const body = { model: form.model, router_model: form.router_model, effort: form.effort, thinking: form.thinking, models: [...form.models, ...more] };
+    const budget = Number(form.budget.trim().replace(",", ".") || "0");
+    if (!(budget >= 0 && budget <= 100000)) return setFormNote("Das Guthaben ist eine Zahl in US-Dollar, 0 für keine Grenze.");
+    const body = { budget, model: form.model, router_model: form.router_model, effort: form.effort, thinking: form.thinking, models: [...form.models, ...more] };
     attempt(
       "Die Einstellungen des Assistenten konnten nicht gespeichert werden.",
       async () => {
@@ -126,6 +128,9 @@ export default function AdminAssistant() {
               </select>
             </div>
           </div>
+          <label htmlFor="ai-budget">Guthaben je Konto und Monat, in US-Dollar</label>
+          <input id="ai-budget" type="text" inputMode="decimal" value={form.budget} onChange={(e) => edit({ budget: e.target.value })} />
+          <p className="hint">Was ein Konto im Monat auf dem Schlüssel von Blattomat verbrauchen darf. 0 ist keine Grenze. Ein eigener Schlüssel zählt nicht mit.</p>
           <strong>Modelle zur Wahl</strong>
           <p className="hint">Was ein Konto auf seiner Konto-Seite wählen darf. Ohne Haken bekommt jedes Konto die Vorgabe.</p>
           <div className="ticks">
