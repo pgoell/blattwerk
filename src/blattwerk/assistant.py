@@ -365,10 +365,13 @@ def close(run_id: Id, body: Close, user: Assisted, con: Con) -> dict:
 
 
 def leave(con: sqlite3.Connection, sheet_id: int) -> None:
-    """The sheet is about to be deleted: a run at work on it stops, as with Stopp."""
+    """The sheet is about to be deleted: a run at work on it stops, as with Stopp, and the copies
+    its runs made go here. The runs and threads go with the sheet, and no row would lead to a
+    copy after that. An account that goes takes its copies along as it does its other sheets."""
     for run in con.execute("SELECT id FROM chat_runs WHERE sheet_id = ?", (sheet_id,)).fetchall():
         if live := LIVE.get(run["id"]):
             live.cancel()
+        drop_draft(con, run["id"])
 
 
 sheets.LEAVING.append(leave)
