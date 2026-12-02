@@ -10,16 +10,11 @@ import functools
 import json
 import os
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
-from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-from opentelemetry.sdk.resources import Resource
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent, RunContext
 from pydantic_ai.capabilities.instrumentation import Instrumentation
-from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -30,16 +25,17 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models import Model
-from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
 from pydantic_ai.models.instrumented import InstrumentationSettings
-from pydantic_ai.models.openrouter import OpenRouterModel, OpenRouterModelSettings
-from pydantic_ai.providers.anthropic import AnthropicProvider
-from pydantic_ai.providers.openrouter import OpenRouterProvider
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.toolsets import FunctionToolset, WrapperToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
 
 from blattwerk import remote
+
+# The providers' own packages, the MCP client and the trace exporter take seconds to import, and
+# every start of the app and of a test worker would pay them. Each is imported where a run needs it.
+if TYPE_CHECKING:
+    from pydantic_ai.mcp import MCPToolset
 
 # What a group's name and a step's thought are cut to.
 CAP = 4_000
@@ -106,6 +102,8 @@ def settings(provider: str, effort: str, thinking: str) -> ModelSettings:
     effort is the thinking, unless thinking is named."""
     level: Any = False if thinking == "off" else thinking
     if provider == "openrouter":
+        from pydantic_ai.models.openrouter import OpenRouterModelSettings
+
         routed = OpenRouterModelSettings(
             openrouter_cache_tool_definitions="1h",
             openrouter_cache_instructions="1h",
@@ -115,6 +113,8 @@ def settings(provider: str, effort: str, thinking: str) -> ModelSettings:
         if thinking or effort:
             routed["thinking"] = level if thinking else cast(Any, effort)
         return routed
+    from pydantic_ai.models.anthropic import AnthropicModelSettings
+
     made = AnthropicModelSettings(
         anthropic_cache_tool_definitions="1h",
         anthropic_cache_instructions="1h",
@@ -132,9 +132,15 @@ def settings(provider: str, effort: str, thinking: str) -> ModelSettings:
 def model(key: str, provider: str, name: str) -> Model:
     """The model a run asks, paid with the key. A test puts its own here."""
     if provider == "openrouter":
+        from pydantic_ai.models.openrouter import OpenRouterModel
+        from pydantic_ai.providers.openrouter import OpenRouterProvider
+
         return OpenRouterModel(
             name, provider=OpenRouterProvider(api_key=key, app_title="Blattomat")
         )
+    from pydantic_ai.models.anthropic import AnthropicModel
+    from pydantic_ai.providers.anthropic import AnthropicProvider
+
     return AnthropicModel(name, provider=AnthropicProvider(api_key=key))
 
 
@@ -212,6 +218,13 @@ def traced() -> list[Instrumentation]:
     endpoint = os.environ.get("BLATTWERK_OTLP_TRACES", "").strip()
     if not endpoint:
         return []
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
+        OTLPSpanExporter,
+    )
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
     provider = TracerProvider(resource=Resource.create({"service.name": "blattomat-assistant"}))
     provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
     quiet = InstrumentationSettings(
@@ -239,6 +252,8 @@ class Sized(WrapperToolset[None]):
 def agent(
     key: str, use: dict, port: int, api: str, token: str, draft_id: int
 ) -> tuple[Agent[None, Answer], Sized]:
+    from pydantic_ai.mcp import MCPToolset
+
     tools = MCPToolset[None](
         f"http://127.0.0.1:{port}/mcp",
         headers={"authorization": f"Bearer {token}", "x-blattomat-api": api},
