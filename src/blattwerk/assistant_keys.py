@@ -30,6 +30,7 @@ from blattwerk.db import Con, Id
 
 router = APIRouter(prefix="/api")
 NO_KEY = "Für den Assistenten fehlt ein Schlüssel. Trag deinen unter Konto ein."
+NO_SECRET = "Schlüssel lassen sich auf diesem Server nicht speichern."
 # The server's own keys, in the order they are tried where the admin stored none.
 SERVER_KEYS = {"anthropic": "ANTHROPIC_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
 # Stands for Blattomat where an account's id is asked. No account has this id.
@@ -59,12 +60,22 @@ def secret() -> str:
         return named
     path = db.DATA_DIR / "keys.secret"
     db.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    # Made once: of two requests that both find none, one creates the file and both read it.
-    with contextlib.suppress(FileExistsError):
-        handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    if not path.exists():
+        # Written whole under another name and then given its name, so that no request ever
+        # reads a file half made. Of two requests that both find none, one's link holds, and
+        # both read that one.
+        draft = db.DATA_DIR / f"keys.secret.{secrets.token_hex(8)}"
+        handle = os.open(draft, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(handle, "w") as file:
             file.write(secrets.token_urlsafe(32))
-    return path.read_text().strip()
+        with contextlib.suppress(FileExistsError):
+            os.link(draft, path)
+        draft.unlink()
+    made = path.read_text().strip()
+    if len(made) < 16:
+        # Not what this wrote. Better no stored key than one under a secret anyone can guess.
+        raise HTTPException(503, NO_SECRET)
+    return made
 
 
 def vault() -> Fernet:
@@ -97,11 +108,14 @@ def key_for(con: sqlite3.Connection, user: sqlite3.Row) -> tuple[str, str, bool]
 
 
 def key_view(con: sqlite3.Connection, user_id: int) -> dict:
-    """What may be known of a stored key: whose it is, and its last four characters."""
-    row = con.execute(
-        f"SELECT provider, hint, created FROM {table(user_id)} WHERE user_id = ?", (user_id,)
-    ).fetchone()
-    stored = con.execute("SELECT 1 FROM assistant_house_key").fetchone()
+    """What may be known of a stored key: whose it is, and its last four characters. A key that
+    the server's secret no longer opens pays no run, so it is shown as none."""
+    row = (
+        opened(con, user_id)
+        and con.execute(
+            f"SELECT provider, hint, created FROM {table(user_id)} WHERE user_id = ?", (user_id,)
+        ).fetchone()
+    )
     named = any(os.environ.get(name, "").strip() for name in SERVER_KEYS.values())
     return {
         "own": bool(row),
@@ -109,7 +123,7 @@ def key_view(con: sqlite3.Connection, user_id: int) -> dict:
         "hint": row["hint"] if row else "",
         "since": row["created"] if row else None,
         # Without a key of its own the account runs on Blattomat's, where there is one.
-        "server": bool(stored) or named,
+        "server": bool(opened(con, HOUSE)) or named,
         # For the admin's page: the server names a key of its own, used where none is stored.
         "named": named,
     }

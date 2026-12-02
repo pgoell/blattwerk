@@ -47,9 +47,34 @@ def test_a_server_that_names_no_secret_makes_one_and_keeps_it(server, teacher, m
     assert status == 200, events
     assert paid == [OWN]
     assert kept.read_text() == made
-    # A secret the server names later wins: what was stored under the made one is as good as none.
+    assert [file.name for file in db.DATA_DIR.glob("keys.secret*")] == ["keys.secret"]
+    # A secret the server names later wins: what was stored under the made one is as good as
+    # none, for a run and on the page.
     monkeypatch.setenv("BLATTWERK_KEYS_SECRET", "ein-langes-geheimnis-fuer-den-test")
     assert ask(server, teacher, sheet_["id"], "Hallo", sheet_["version"])[0] == 503
+    assert teacher.get("/api/assistant/key").json()["own"] is False
+
+
+def test_an_empty_secret_file_stores_no_key(teacher, monkeypatch):
+    # Left by a crash, or put there by hand: its secret would be one that anyone can guess.
+    monkeypatch.delenv("BLATTWERK_KEYS_SECRET", raising=False)
+    (db.DATA_DIR / "keys.secret").write_text("")
+    assert teacher.put("/api/assistant/key", json={"key": OWN}).status_code == 503
+    con = db.open_db()
+    assert con.execute("SELECT count(*) AS n FROM assistant_keys").fetchone()["n"] == 0
+    con.close()
+
+
+def test_blattomats_key_under_an_earlier_secret_counts_for_no_page(teacher, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("BLATTWERK_KEYS_SECRET", "ein-langes-geheimnis-fuer-den-test")
+    admin = admin_of()
+    assert admin.put("/api/admin/assistant/key", json={"key": HOUSE}).status_code == 200
+    assert teacher.get("/api/assistant/key").json()["server"] is True
+    monkeypatch.setenv("BLATTWERK_KEYS_SECRET", "ein-anderes-langes-geheimnis")
+    assert teacher.get("/api/assistant/key").json()["server"] is False
+    shown = admin.get("/api/admin/assistant/key").json()
+    assert (shown["own"], shown["hint"]) == (False, "")
 
 
 def test_an_admin_sets_blattomats_key_on_the_page(server, teacher, monkeypatch):
