@@ -2,12 +2,13 @@
 import type { CSSProperties } from "react";
 import type { Page } from "../../sheet";
 import { keyVar } from "../../sheet/doc";
-import { useTools } from "./useTools";
+import { useAssistant } from "./useAssistant";
+import PreviewMarks from "./PreviewMarks";
 import SheetBlocks from "./SheetBlocks";
 import Guides from "./Guides";
 import PageChrome from "./PageChrome";
 
-export default function SheetFrame({ s: session, p, n }: { s: ReturnType<typeof useTools>; p: Page; n: number }) {
+export default function SheetFrame({ s: session, p, n }: { s: ReturnType<typeof useAssistant>; p: Page; n: number }) {
   const across = session.across;
   const cellOf = session.cellOf;
   const down = session.down;
@@ -29,6 +30,7 @@ export default function SheetFrame({ s: session, p, n }: { s: ReturnType<typeof 
       <SheetBlocks s={session} p={p} n={n} />
       <Guides s={session} p={p} n={n} />
       <PageChrome s={session} p={p} n={n} />
+      <PreviewMarks s={session} p={p} />
     </div>
 
     </>

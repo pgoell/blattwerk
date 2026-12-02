@@ -77,6 +77,9 @@ ul.rows li { margin: 0; padding: 6px 0; border-top: 1px solid var(--line); }
 ul.rows li:first-child { border-top: 0; }
 ul.clips audio { flex: 1; min-width: 0; }
 ul.rows li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* A switch in a row is as wide as its words, and its name does not take the row's free room. */
+ul.rows li .sw { width: auto; flex: none; }
+ul.rows li .sw > span { flex: none; }
 .link {
   overflow-wrap: anywhere; user-select: all; font: 12px/1.5 var(--mono);
   background: var(--well); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px;
@@ -128,3 +131,28 @@ ul.rows li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .folder-bar .seg { flex: 1 1 auto; }
 .folder-pages { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; width: 100%; margin-top: 16px; }
 main:has(.folder-pages) { max-width: 800px; }
+
+/* The chat assistant's cards on the Konto page and the admin page: parts under small heads, numbers in a row, a table of use. */
+.assistant > strong { display: block; margin: 18px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); font-weight: 500; }
+.assistant form button, .assistant > button { margin-top: 8px; }
+.assistant code { font: 12px var(--mono); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 12px; margin-bottom: 8px; }
+.ticks { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 12px; }
+.ticks label { font-weight: 400; margin: 0; min-height: var(--ctl); display: inline-flex; align-items: center; gap: 6px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 1px; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--line); overflow: hidden; }
+.stats div { padding: 10px 12px; background: var(--well); }
+.stats dt { color: var(--muted); font-size: 12px; }
+.stats dd { margin: 2px 0 0; font: 500 18px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.assistant summary { cursor: pointer; color: var(--muted); min-height: var(--ctl); display: flex; align-items: center; }
+table.usage { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.usage th { color: var(--muted); font-size: 12px; font-weight: 400; }
+.usage th, .usage td { padding: 6px 0 6px 12px; text-align: right; vertical-align: top; border-top: 1px solid var(--line); }
+.usage thead th { border-top: 0; }
+.usage :is(th, td):first-child { padding-left: 0; text-align: left; overflow-wrap: anywhere; }
+.usage tfoot td { color: var(--muted); }
+.usage .acts { display: flex; margin-left: -8px; }
+.usage td form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.usage td form input { flex: 1 1 12rem; width: auto; }
+.usage td form button { margin: 0; }
+.usage td form p { flex-basis: 100%; margin: 0; }
+.assistant textarea { min-height: 64px; margin-bottom: 4px; }

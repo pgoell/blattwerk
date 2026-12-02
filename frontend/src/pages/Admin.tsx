@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { api, post, type User } from "../api";
+import { Switch } from "../components/Switch";
 import { attempt } from "../fault";
 import { signed } from "../saves";
+import AdminAssistant from "./AdminAssistant";
 
 // The folder of a deleted account that would not go. `since` is UTC, "YYYY-MM-DD HH:MM:SS".
 type Leftover = { folder: string; since: string; error: string };
@@ -34,6 +36,21 @@ export default function Admin() {
       const made = await signed(post<{ token: string }>(path));
       setLink({ label, url: `${location.origin}/${page}/${made.token}` });
     });
+
+  // The switch shows the server's answer, so a refused change leaves it where it was. While the answer is on its
+  // way the switch rests: a second press would send the same wish again.
+  const [switching, setSwitching] = useState<number[]>([]);
+  function switchAssistant(user: User, on: boolean) {
+    setSwitching((all) => [...all, user.id]);
+    attempt("Der Assistent konnte nicht umgeschaltet werden.", async () => {
+      try {
+        const changed = await signed(post<User>(`/admin/users/${user.id}/assistant`, { on }));
+        setUsers((all) => all.map((one) => (one.id === changed.id ? changed : one)));
+      } finally {
+        setSwitching((all) => all.filter((id) => id !== user.id));
+      }
+    });
+  }
 
   function createSchool(e: React.FormEvent) {
     e.preventDefault();
@@ -121,10 +138,12 @@ export default function Admin() {
       </div>
       <div className="card">
         <label>Konten</label>
+        <p className="hint">„Assistent“ gibt dem Konto den Chat im Editor. Jede Nachricht dort kostet Geld.</p>
         <ul className="rows">
           {users.map((user) => (
             <li key={user.id}>
               <span>{user.email}{user.admin && " (Admin)"}</span>
+              <Switch label="Assistent" name={`Assistent für ${user.email}`} on={user.assistant} disabled={switching.includes(user.id)} onChange={(on) => switchAssistant(user, on)} />
               <button type="button" className="plain" onClick={() => make("Der Passwort-Link konnte nicht erstellt werden.", `/admin/users/${user.id}/reset`, "passwort", `Neues Passwort für ${user.email}`)}>
                 Passwort-Link
               </button>
@@ -132,6 +151,7 @@ export default function Admin() {
           ))}
         </ul>
       </div>
+      <AdminAssistant />
     </main>
   );
 }

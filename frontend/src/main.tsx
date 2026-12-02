@@ -23,6 +23,7 @@ import "./styles/tables.css";
 import "./styles/text.css";
 import "./styles/formula.css";
 import "./styles/panel.css";
+import "./styles/chat.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

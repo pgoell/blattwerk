@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
@@ -55,7 +56,9 @@ def public(row: sqlite3.Row | None, user: sqlite3.Row) -> dict:
 @router.get("/sheets")
 def sheets(user: Teacher, con: Con) -> list[dict]:
     rows = con.execute(
-        f"SELECT {COLUMNS} FROM sheets WHERE user_id = ? ORDER BY updated DESC, id DESC",
+        # The assistant's copy of a sheet is no sheet of the teacher's list.
+        f"SELECT {COLUMNS} FROM sheets WHERE user_id = ?"
+        " AND id NOT IN (SELECT sheet_id FROM chat_drafts) ORDER BY updated DESC, id DESC",
         (user["id"],),
     )
     return [public(row, user) for row in rows]
@@ -163,9 +166,17 @@ def duplicate(sheet_id: Id, user: Teacher, con: Con) -> dict:
     )
 
 
+# Called with a sheet's id just before its owner deletes it, by who has work under way on it.
+LEAVING: list[Callable[[sqlite3.Connection, int], None]] = []
+
+
 @router.delete("/sheets/{sheet_id}")
 def delete(sheet_id: Id, user: Teacher, con: Con) -> dict:
+    # Hers, or nothing below happens: who listens in LEAVING acts on the sheet's id alone.
+    find(con, sheet_id, user)
     touch_stored(con, sheet_id, user)
+    for told in LEAVING:
+        told(con, sheet_id)
     cur = con.execute("DELETE FROM sheets WHERE id = ? AND user_id = ?", (sheet_id, user["id"]))
     if not cur.rowcount:
         raise missing(user)

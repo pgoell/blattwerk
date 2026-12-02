@@ -1,0 +1,116 @@
+/* The assistant: its button in the bar, its drawer in the place of the format panel, and its proposal on the page. */
+.top .ai { min-height: var(--ctl); margin: 0 6px 0 2px; padding: 0 10px; border-color: transparent; background: var(--accent-soft); color: #0a1f16; }
+.top .ai.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+@media (max-width: 1000px) { .top .ai .words { display: none; } .top .ai { padding: 0 8px; } }
+
+.editor.chatting > .panel { display: none; }
+.chat { grid-area: 2 / 3; width: 340px; min-height: 0; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--split); font-size: 13.5px; line-height: 1.45; }
+.chat > header { flex: none; display: flex; align-items: center; gap: 2px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); }
+.chat h2 { flex: 1; display: flex; align-items: center; gap: 7px; margin: 0; font: 600 14px/1 var(--ui); }
+.chat h2 svg { color: var(--accent); }
+.chat h3 { margin: 0 0 8px; font: 600 13px/1.3 var(--ui); }
+.chat .gauge { min-height: var(--ctl); gap: 7px; padding: 0 8px; border: 0; background: none; color: var(--muted); font: 12px var(--mono); }
+.chat .meter { flex: none; padding: 10px 16px 12px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--field) 55%, var(--panel)); font-size: 12.5px; }
+.chat .meter p { margin: 0 0 6px; }
+.chat .meter code { font: 11.5px var(--mono); color: var(--muted); }
+.chat .meter ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.chat .meter li { display: grid; grid-template-columns: 9.5rem 1fr 3.5rem; align-items: center; gap: 8px; color: var(--muted); }
+.chat .meter li i { height: 6px; min-width: 2px; border-radius: 3px; background: var(--accent); justify-self: start; }
+.chat .meter li span:last-child { text-align: right; font: 11.5px var(--mono); }
+
+.talk { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 18px; }
+.talk article { display: flex; flex-direction: column; gap: 10px; }
+.talk p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.talk .me { align-self: flex-end; max-width: 88%; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: var(--field); }
+.talk .err { color: var(--rec); }
+.talk .outcome { color: var(--faint); font-size: 12.5px; }
+.talk .hello { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: auto; }
+.talk .hello p { color: var(--muted); margin-bottom: 4px; }
+.talk .hello button { min-height: 32px; padding: 4px 12px; font-weight: 400; text-align: left; white-space: normal; border-color: var(--line); }
+.talk .hello .hint { margin-top: 8px; font-size: 12px; }
+
+.steps { color: var(--muted); font-size: 12.5px; }
+.steps summary { display: flex; align-items: center; gap: 5px; min-height: 24px; cursor: pointer; list-style: none; }
+.steps summary::-webkit-details-marker { display: none; }
+.steps summary svg { flex: none; transition: rotate 150ms var(--ease-out); }
+.steps[open] summary svg { rotate: 90deg; }
+.steps [role=status]::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: 50%; background: var(--accent); animation: breathe 1.2s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .25; scale: .7; } }
+@media (prefers-reduced-motion: reduce) { .steps [role=status]::after { animation: none; } }
+.steps ol { margin: 4px 0 0 6px; padding: 0 0 0 14px; border-left: 1px solid var(--line); list-style: none; display: grid; gap: 4px; }
+.steps li.failed { color: var(--rec); }
+.steps li p { margin-top: 2px; color: var(--faint); font-size: 12px; }
+
+.proposal { border: 1px solid var(--edge); border-radius: 12px; overflow: hidden; }
+.proposal h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 10px 12px; background: color-mix(in srgb, var(--field) 70%, var(--panel)); }
+.proposal h3 small { font-weight: 400; color: var(--muted); }
+.proposal ul { list-style: none; margin: 0; padding: 0; }
+.proposal > ul > li { border-top: 1px solid var(--line); }
+.proposal .group, .proposal .one { display: flex; align-items: center; gap: 4px; padding: 8px 10px 8px 4px; }
+.proposal .group > i { width: 22px; flex: none; }
+.proposal .fold { width: 22px; min-height: 22px; }
+.proposal .fold svg { transition: rotate 150ms var(--ease-out); }
+.proposal .fold[aria-expanded=true] svg { rotate: 90deg; }
+.proposal .one { padding-left: 30px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--field) 35%, var(--panel)); font-size: 12.5px; }
+.chat .told { justify-content: stretch; flex: 1; min-width: 0; min-height: 0; display: grid; gap: 1px; justify-items: start; padding: 2px 4px; border: 0; background: none; text-align: left; font-weight: 400; white-space: normal; }
+.chat .told:active { transform: none; }
+.chat .told strong { font-weight: 600; }
+.chat .told small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.chat .told b { font-weight: 500; }
+.chat .told span { color: var(--muted); }
+.chat .told span b { color: var(--ink); }
+.votes { flex: none; display: flex; gap: 6px; }
+.votes button { width: 28px; min-height: 26px; padding: 0; border: 0; border-radius: 7px; }
+.votes .take { background: color-mix(in srgb, var(--accent) 13%, var(--panel)); color: var(--accent); }
+.votes .drop { background: color-mix(in srgb, var(--rec) 11%, var(--panel)); color: var(--rec); }
+.said { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 500; color: var(--faint); }
+.said.yes { color: var(--accent); }
+.said .ib { width: 24px; min-height: 24px; }
+.proposal .row { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.proposal .row button { flex: 1; min-height: 34px; padding: 0 6px; font-size: 13px; white-space: nowrap; }
+.proposal .hint { margin: 0; padding: 0 12px 10px; font-size: 12px; white-space: normal; }
+
+.threads { list-style: none; margin: 0; padding: 0; }
+.threads li { display: flex; align-items: center; gap: 4px; padding: 6px 0; border-top: 1px solid var(--line); }
+.threads li.on strong::after { content: " (offen)"; font-weight: 400; color: var(--faint); }
+
+.ask { flex: none; position: relative; padding: 10px 14px 14px; border-top: 1px solid var(--line); }
+.ask > div { display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--well); transition: border-color 150ms ease, box-shadow 150ms ease; }
+.ask > div:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.ask textarea { flex: 1; min-width: 0; min-height: 30px; max-height: 140px; padding: 5px 0; border: 0; border-radius: 0; outline: 0; box-shadow: none; background: none; resize: none; field-sizing: content; font: inherit; }
+.ask textarea:focus-visible { box-shadow: none; }
+.ask button { flex: none; width: 30px; min-height: 30px; padding: 0; border-radius: 8px; }
+.ask .stop { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.commands { position: absolute; left: 14px; right: 14px; bottom: calc(100% - 4px); list-style: none; margin: 0; padding: 4px; border: 1px solid var(--edge); border-radius: 10px; background: var(--bg); box-shadow: var(--shadow); }
+.commands button { width: 100%; min-height: 30px; justify-content: flex-start; gap: 10px; padding: 0 8px; border: 0; background: none; font-weight: 400; color: var(--muted); }
+.commands code { min-width: 5.5rem; font: 12px var(--mono); color: var(--ink); text-align: left; }
+
+/* While the assistant has the sheet, it rests: nothing on it, beside it or under it takes a press. */
+.editor.locked :is(.sheet > :not(.prop), .left, .rail, .dock, .panel) { pointer-events: none; }
+.editor.locked :is(.left, .rail, .dock) { opacity: .55; }
+.previewing { grid-area: 2 / 2; z-index: 4; align-self: start; justify-self: center; margin: 8px 12px 0; padding: 5px 12px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 12px; box-shadow: var(--shadow); pointer-events: none; }
+.prop { position: absolute; z-index: 3001; pointer-events: none; background: rgb(200 242 106 / .14); }
+.prop::before { content: ""; position: absolute; top: 0; bottom: 0; left: -7px; width: 3px; border-radius: 2px; background: var(--accent); }
+.prop.removed { background: rgb(192 57 43 / .07); }
+.prop.removed::before { background: var(--rec); }
+.prop.yes { background: none; }
+.prop.yes::before { background: var(--edge); }
+.prop.no { background: none; }
+.prop.no::before { background: var(--line); }
+.prop .pill { position: absolute; top: 0; left: calc(100% + 7px); display: flex; flex-direction: column; padding: 2px; border: 1px solid var(--line); border-radius: 9px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 12px -4px rgb(0 0 0 / .14); pointer-events: auto; }
+.prop .pill button { width: 22px; min-height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
+.prop .pill .take { color: var(--accent); }
+.prop .pill .drop { color: var(--rec); }
+@media (hover: hover) and (pointer: fine) {
+  .prop .pill .take:hover { background: color-mix(in srgb, var(--accent) 13%, #fff); }
+  .prop .pill .drop:hover { background: color-mix(in srgb, var(--rec) 11%, #fff); }
+}
+@media (pointer: coarse) { .prop .pill button { width: 34px; min-height: 34px; } .votes button { width: 40px; min-height: 36px; } }
+
+/* A phone and an upright tablet: the drawer lies over the desk, from the right edge. */
+@media (max-width: 1099px) {
+  .chat { position: fixed; z-index: 3500; top: 0; right: 0; bottom: 0; width: min(360px, 100vw); box-shadow: var(--shadow); padding-bottom: env(safe-area-inset-bottom); }
+  .editor.chatting > .panel { display: revert; }
+}
+.talk .hello .primary { margin-top: 4px; min-height: 34px; padding: 0 16px; border-color: var(--accent); }
+.talk .hello a { color: var(--accent); }

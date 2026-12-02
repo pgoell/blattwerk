@@ -4,9 +4,10 @@ import { useSheetChrome } from "../../components/Blank";
 import { Whole, Words } from "../../sheet";
 import { useRealFonts } from "../../sheet/fontReady";
 import { TABS } from "./palette";
-import { useTools } from "./useTools";
+import { open as openOf } from "../../chat";
+import { useAssistant } from "./useAssistant";
 
-export default function EditorMain({ s: session, children }: { s: ReturnType<typeof useTools>; children: ReactNode }) {
+export default function EditorMain({ s: session, children }: { s: ReturnType<typeof useAssistant>; children: ReactNode }) {
   useRealFonts();
   useSheetChrome();
   const brush = session.brush;
@@ -27,7 +28,7 @@ export default function EditorMain({ s: session, children }: { s: ReturnType<typ
     <Words.Provider value={learnt}>
     <Whole.Provider value={hist.doc}>
     <main
-      className={`editor${leaf ? " leaf" : ""}${brush ? " brush" : ""}${pan ? " pan" : ""}${panning ? " panning" : ""}${drawnRight ? " drawn" : ""}`}
+      className={`editor${leaf ? " leaf" : ""}${brush ? " brush" : ""}${pan ? " pan" : ""}${panning ? " panning" : ""}${drawnRight ? " drawn" : ""}${session.may && session.chatting ? " chatting" : ""}${session.running || session.proposal ? " locked" : ""}`}
       data-ready="1"
       // The keys end a run of changes as a press of the mouse does: when they take the focus elsewhere, and when
       // they press a button, also one that finds nothing to change. The next change is a step of its own.
@@ -68,6 +69,11 @@ export default function EditorMain({ s: session, children }: { s: ReturnType<typ
       }}
     >
       {children}
+      {session.proposal && (
+        <p className="previewing" role="status">
+          Vorschau: {Object.keys(session.proposal.changes).length - openOf(session.proposal, session.votes).length} von {Object.keys(session.proposal.changes).length} entschieden. Das Blatt ändert sich erst mit deinem Ja.
+        </p>
+      )}
     </main>
     </Whole.Provider>
     </Words.Provider>

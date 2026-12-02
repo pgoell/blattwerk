@@ -12,6 +12,8 @@ from typing import Annotated
 from fastapi import Depends, HTTPException
 from pydantic import AfterValidator, Field
 
+from blattwerk.tables import COUNTED, CREATED, PLAN_COLUMNS, SCHEMA
+
 DATA_DIR = Path(os.environ.get("BLATTWERK_DATA_DIR", "data"))
 log = logging.getLogger(__name__)
 # Seconds a connection waits for another one's lock.
@@ -22,166 +24,6 @@ WAIT = 5
 schema_lock = threading.Lock()
 # An id as the app writes it in a folder's or a file's name.
 ID = re.compile("[1-9][0-9]*")
-
-# A link with no user is an invite; a link with a user resets that user's password.
-# An attempt is one login try, keyed by email or IP.
-# AUTOINCREMENT, so a deleted row's id never goes to a later one: a folder is named after its
-# account, and a browser may keep an upload under its address for good.
-# plan, paid_until and renewal are the account's plan. A database from before them gains the
-# columns in ensure_plan: CREATE TABLE IF NOT EXISTS does not add a column.
-# toured says that the account has seen the editor's tour, on whatever device.
-USERS = """(
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    email TEXT NOT NULL UNIQUE,
-    password TEXT NOT NULL,
-    admin INTEGER NOT NULL DEFAULT 0,
-    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    plan TEXT NOT NULL DEFAULT 'free',
-    paid_until TEXT,
-    renewal TEXT NOT NULL DEFAULT 'none',
-    toured INTEGER NOT NULL DEFAULT 0
-)"""
-TEMPLATES = """(
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    name TEXT NOT NULL,
-    doc TEXT NOT NULL
-)"""
-SHEETS = """(
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    title TEXT NOT NULL,
-    doc TEXT NOT NULL,
-    version INTEGER NOT NULL DEFAULT 1,
-    updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-)"""
-UPLOADS = """(
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    type TEXT NOT NULL
-)"""
-COUNTED = {"users": USERS, "templates": TEMPLATES, "sheets": SHEETS, "uploads": UPLOADS}
-SCHEMA = f"""
-PRAGMA foreign_keys = ON;
-CREATE TABLE IF NOT EXISTS users {USERS};
-CREATE TABLE IF NOT EXISTS sessions (
-    token TEXT PRIMARY KEY,
-    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    expires TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS links (
-    token TEXT PRIMARY KEY,
-    user_id INTEGER REFERENCES users (id) ON DELETE CASCADE,
-    admin INTEGER NOT NULL DEFAULT 0,
-    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-CREATE TABLE IF NOT EXISTS tokens (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    hash TEXT NOT NULL,
-    name TEXT NOT NULL,
-    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_used TEXT
-);
-CREATE TABLE IF NOT EXISTS templates {TEMPLATES};
-CREATE TABLE IF NOT EXISTS sheets {SHEETS};
-CREATE TABLE IF NOT EXISTS uploads {UPLOADS};
--- A link to a frozen copy of one sheet. The token is the link. Deleting the sheet or the
--- account deletes the row, and the link dies with it.
-CREATE TABLE IF NOT EXISTS shares (
-    token TEXT PRIMARY KEY,
-    sheet_id INTEGER NOT NULL UNIQUE REFERENCES sheets (id) ON DELETE CASCADE,
-    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    title TEXT NOT NULL,
-    doc TEXT NOT NULL,
-    updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-CREATE INDEX IF NOT EXISTS shares_user ON shares (user_id);
-CREATE TABLE IF NOT EXISTS attempts (
-    key TEXT NOT NULL,
-    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
--- The folder of a deleted account that would not go. No REFERENCES: its user is gone.
-CREATE TABLE IF NOT EXISTS leftovers (
-    user_id INTEGER PRIMARY KEY,
-    since TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    error TEXT NOT NULL
-);
--- A program that registered itself (RFC 7591). Public: it has no secret.
-CREATE TABLE IF NOT EXISTS oauth_clients (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    redirect_uris TEXT NOT NULL,
-    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
--- An authorization code, by its hash. Deleted when it is used.
-CREATE TABLE IF NOT EXISTS oauth_codes (
-    hash TEXT PRIMARY KEY,
-    client_id TEXT NOT NULL REFERENCES oauth_clients (id) ON DELETE CASCADE,
-    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    redirect_uri TEXT NOT NULL,
-    challenge TEXT NOT NULL,
-    resource TEXT NOT NULL,
-    expires TEXT NOT NULL
-);
--- A connected program: one teacher's yes to one client, with its current tokens' hashes.
-CREATE TABLE IF NOT EXISTS oauth_grants (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    client_id TEXT NOT NULL REFERENCES oauth_clients (id) ON DELETE CASCADE,
-    code TEXT NOT NULL,
-    access_hash TEXT NOT NULL,
-    access_expires TEXT NOT NULL,
-    refresh_hash TEXT NOT NULL,
-    refresh_expires TEXT NOT NULL,
-    resource TEXT NOT NULL,
-    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_used TEXT
-);
--- A provider event, once. The same id again does not move the plan a second time.
-CREATE TABLE IF NOT EXISTS billing_events (
-    id TEXT PRIMARY KEY,
-    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    type TEXT NOT NULL,
-    paid_until TEXT,
-    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
--- One school, the teachers who have a seat there, and the copies in its folder. A seat is one
--- school per teacher. The folder keeps the author's name after the account is gone.
-CREATE TABLE IF NOT EXISTS schools (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-CREATE TABLE IF NOT EXISTS seats (
-    user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
-    school_id INTEGER NOT NULL REFERENCES schools (id) ON DELETE CASCADE,
-    admin INTEGER NOT NULL DEFAULT 0
-);
-CREATE TABLE IF NOT EXISTS folder_sheets (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    school_id INTEGER NOT NULL REFERENCES schools (id) ON DELETE CASCADE,
-    author_id INTEGER REFERENCES users (id) ON DELETE SET NULL,
-    author_name TEXT NOT NULL,
-    title TEXT NOT NULL,
-    label TEXT NOT NULL DEFAULT '',
-    doc TEXT NOT NULL,
-    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-CREATE TABLE IF NOT EXISTS folder_files (
-    entry_id INTEGER NOT NULL REFERENCES folder_sheets (id) ON DELETE CASCADE,
-    upload_id INTEGER NOT NULL,
-    type TEXT NOT NULL,
-    PRIMARY KEY (entry_id, upload_id)
-);
-CREATE INDEX IF NOT EXISTS seats_school ON seats (school_id);
-CREATE INDEX IF NOT EXISTS folder_sheets_school ON folder_sheets (school_id);
-CREATE INDEX IF NOT EXISTS folder_files_upload ON folder_files (upload_id);
-"""
-
-# Every table the script creates. Read from the script, so a new table is made on the next open.
-CREATED = tuple(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", SCHEMA))
 
 
 def schema_ready(con: sqlite3.Connection) -> bool:
@@ -242,15 +84,6 @@ def open_db() -> sqlite3.Connection:
                     )
                     con.execute("PRAGMA query_only = ON")
     return con
-
-
-# Added to `users` for a database that already exists. The default fills the rows already there.
-PLAN_COLUMNS = (
-    ("plan", "TEXT NOT NULL DEFAULT 'free'"),
-    ("paid_until", "TEXT"),
-    ("renewal", "TEXT NOT NULL DEFAULT 'none'"),
-    ("toured", "INTEGER NOT NULL DEFAULT 0"),
-)
 
 
 def plan_ready(con: sqlite3.Connection) -> bool:

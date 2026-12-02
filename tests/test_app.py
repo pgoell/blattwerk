@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ui import png
 
-from blattwerk import auth, db, sheets, templates, uploads
+from blattwerk import auth, db, sheets, tables, templates, uploads
 from blattwerk.app import app
 
 PASSWORD = "richtig-geheim"
@@ -51,10 +51,10 @@ def old_database(data_dir, live=False):
 
     With `live`, as it was after `users` alone had moved.
     """
-    old = db.SCHEMA.replace(" AUTOINCREMENT", "")
-    assert old != db.SCHEMA
+    old = tables.SCHEMA.replace(" AUTOINCREMENT", "")
+    assert old != tables.SCHEMA
     if live:
-        old = old.replace(db.USERS.replace(" AUTOINCREMENT", ""), db.USERS)
+        old = old.replace(tables.USERS.replace(" AUTOINCREMENT", ""), tables.USERS)
         assert old.count("AUTOINCREMENT") == 1
     con = sqlite3.connect(data_dir / "blattwerk.db", autocommit=True)
     con.executescript(old)

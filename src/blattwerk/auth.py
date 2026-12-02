@@ -74,6 +74,33 @@ def current_user(con: Con, session: Annotated[str | None, Cookie()] = None) -> s
 User = Annotated[sqlite3.Row, Depends(current_user)]
 
 
+# What the tools of the chat assistant call, as the route's method and path. A run's key opens
+# nothing else: no list of sheets, no new sheet, no delete.
+RUN_CALLS = {
+    ("GET", "/api/sheets/{sheet_id}"),
+    ("PATCH", "/api/sheets/{sheet_id}"),
+    ("GET", "/api/sheets/{sheet_id}/preview.png"),
+    ("POST", "/api/maths"),
+    ("POST", "/api/uploads"),
+    ("GET", "/api/uploads/{upload_id}"),
+    ("GET", "/api/templates"),
+    ("POST", "/api/feedback"),
+}
+
+
+def fence_run(con: sqlite3.Connection, request: Request, run_id: int) -> None:
+    """403 for a call that a run's key does not open, or for another sheet than the run's copy."""
+    route = request.scope.get("route")
+    if (request.method, getattr(route, "path", "")) not in RUN_CALLS:
+        raise HTTPException(403)
+    if "sheet_id" in request.path_params:
+        draft = con.execute(
+            "SELECT sheet_id FROM chat_drafts WHERE run_id = ?", (run_id,)
+        ).fetchone()
+        if not draft or str(draft["sheet_id"]) != str(request.path_params["sheet_id"]):
+            raise HTTPException(403)
+
+
 def token_user(con: sqlite3.Connection, request: Request, token: str) -> sqlite3.Row:
     """The user an API token belongs to. A bad token is a try per IP: 429 after TRIES of them.
 
@@ -99,6 +126,16 @@ def token_user(con: sqlite3.Connection, request: Request, token: str) -> sqlite3
                 " WHERE oauth_grants.id = ?",
                 (int(parts[1]),),
             ).fetchone()
+        elif parts[0] == "ba":
+            # The key of one run of the chat assistant: good while the run goes, and only for
+            # the calls of RUN_CALLS on the run's own copy of the sheet.
+            table = ""
+            row = con.execute(
+                "SELECT chat_runs.id AS token_id, chat_runs.token AS hash,"
+                " chat_runs.state != 'running' AS expired, users.* FROM chat_runs"
+                " JOIN users ON users.id = chat_runs.user_id WHERE chat_runs.id = ?",
+                (int(parts[1]),),
+            ).fetchone()
     if not row or not hmac.compare_digest(row["hash"], digest(token)):
         key = f"token:{request.client.host if request.client else ''}"
         con.execute(
@@ -114,6 +151,9 @@ def token_user(con: sqlite3.Connection, request: Request, token: str) -> sqlite3
     if row["expired"]:
         # Not a guess, so no try is counted: the program refreshes its token.
         raise HTTPException(401)
+    if not table:
+        fence_run(con, request, row["token_id"])
+        return row
     with suppress(sqlite3.Error):
         con.execute(
             f"UPDATE {table} SET last_used = CURRENT_TIMESTAMP WHERE id = ?", (row["token_id"],)
@@ -143,6 +183,16 @@ def current_admin(user: User) -> sqlite3.Row:
 
 
 Admin = Annotated[sqlite3.Row, Depends(current_admin)]
+
+
+def current_assisted(user: User) -> sqlite3.Row:
+    # 404, as for the admin: the assistant does not exist for an account without the switch.
+    if not user["assistant"]:
+        raise HTTPException(404)
+    return user
+
+
+Assisted = Annotated[sqlite3.Row, Depends(current_assisted)]
 
 
 def limit(con: sqlite3.Connection, key: str, tries: int = TRIES) -> None:
@@ -196,6 +246,7 @@ def public(user: sqlite3.Row) -> dict:
         "email": user["email"],
         "admin": bool(user["admin"]),
         "toured": bool(user["toured"]),
+        "assistant": bool(user["assistant"]),
         **view(user),
     }
 
@@ -259,6 +310,10 @@ def delete_account(user: User, response: Response, con: Con) -> dict:
             log.exception("Could not remember the left over folder %s", folder)
     response.delete_cookie("session")
     return {}
+
+
+class Switched(BaseModel):
+    on: bool
 
 
 class NewToken(BaseModel):
@@ -380,6 +435,17 @@ def reset(body: Reset, response: Response, con: Con) -> dict:
 def users(admin: Admin, con: Con) -> list[dict]:
     rows = con.execute("SELECT * FROM users ORDER BY id")
     return [{**public(row), "created": row["created"]} for row in rows]
+
+
+@router.post("/admin/users/{user_id}/assistant")
+def switch_assistant(user_id: Id, body: Switched, admin: Admin, con: Con) -> dict:
+    """Gives the account the chat assistant, or takes it away."""
+    row = con.execute(
+        "UPDATE users SET assistant = ? WHERE id = ? RETURNING *", (int(body.on), user_id)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404)
+    return {**public(row), "created": row["created"]}
 
 
 @router.get("/admin/leftovers")

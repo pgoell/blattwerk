@@ -95,7 +95,8 @@ useEffect(() => {
 
   // The sheet's saver (saves.ts) saves a change two seconds after the last one, tries a failed save again, and goes
   // on when this editor has gone. It hears of each change here, and of the last one as the editor goes.
-  useEffect(() => set(file.id, { doc: hist.doc, title }), [hist.doc, title]);
+  // Not of the assistant's proposal, which is drawn but is not the sheet yet.
+  useEffect(() => void (session.preview || set(file.id, { doc: hist.doc, title })), [hist.doc, title]);
   useEffect(() => attach(file.id, () => ({ doc: live.current.doc, title: named.current })), []);
 
   // A finger on a block of a flat group starts the group's drag, as a mouse press does in `pick`. Moveable cancels
