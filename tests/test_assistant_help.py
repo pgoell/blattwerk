@@ -41,3 +41,11 @@ def test_the_model_reads_a_page_about_the_app_and_nothing_beside_the_pages():
     assert assistant_agent.read_doc("teacher-does.md").startswith("---")
     for path in ("app/../assistant.py", "app/nothing.md", "../../pyproject.toml", "app/"):
         assert assistant_agent.read_doc(path).startswith("No page")
+
+
+def test_every_tool_of_the_assistant_has_a_name_a_teacher_reads():
+    """The drawer shows a step under a German name from `TOOLS` in chat.ts. A tool without one
+    would show its raw name."""
+    named = (Path(__file__).parent.parent / "frontend/src/chat.ts").read_text()
+    for tool in (*assistant_agent.KEPT, "read_doc"):
+        assert f"\n  {tool}: " in named, tool
