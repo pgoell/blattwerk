@@ -38,8 +38,6 @@ export function RulingPanel({
   const tables = sel.filter((b) => b.type === "table");
   const mode = rulings.every((b) => listOf(b)) ? listOf(rulings[0]) : undefined;
   const n = unshown(rulings, words, lineaturen);
-  // A ruling keeps its rows when its type changes, and grows to the rows its text needs, up to the foot of the page.
-  // A kind change keeps its rows and takes rows away only where the page foot cuts them short; the buttons give the rows themselves.
   // The box of `b` once it has the props of `next`: its rows, or more where the text needs them, and past the foot the
   // rows that still fit, measured by its lowest corner, so a turned one as it lies.
   const fit = (b: RulingBlock, next: RulingBlock): [string, Partial<Box>] => {
@@ -48,6 +46,7 @@ export function RulingPanel({
     while (n > 1 && lowest({ ...b, ...tall(b, round(n * row)) }) > H - MARGIN + 0.01) n--;
     return [b.id, tall(b, round(Math.max(1, n) * row))];
   };
+  // A kind change goes through fit; the buttons give the rows themselves.
   const rule = (kind: Ruling, rows?: number) => {
     style("ruling", { kind }, "ruling");
     place(
