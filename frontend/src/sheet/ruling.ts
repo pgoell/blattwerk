@@ -4,7 +4,7 @@ import type { LetterMarks } from "../letters";
 import type { Breaks } from "../syllables";
 import { type Box, K, tall } from "./box";
 import type { Block, Doc } from "./doc";
-import { type Ruling, type Font, type Fade, type Tints, RULINGS, kindOf, colsOf, writtenStyle, rowsOf } from "./look";
+import { type Ruling, type Font, type Fade, type Tints, colsOf, rulingOf, writtenStyle, rowsOf } from "./look";
 import { withTracking } from "./tracking";
 import { boxed } from "./text";
 
@@ -24,6 +24,11 @@ export type RulingBlock = Box & {
     kind: Ruling;
     /** The colour of the lines, as a six digit hex colour such as #1a56db. */
     color: string;
+    /** How large the lines and the text on them are drawn, as a share of the kind's own size: 1.5 makes the rows and the letters half as large again, so the small letters still fill the band. Karo keeps its squares and does not use this. Absent means 1.
+     * @minimum 0.5
+     * @maximum 2
+     */
+    scale?: number;
     /** Text printed on the lines, in the block's font. Left out, the lines stand alone. */
     text?: string;
     /** The font of the text printed on the lines. Left out, the default font is used. */
@@ -132,7 +137,7 @@ export function squares(text: string, cols: number) {
 export function rowsNeeded(b: RulingBlock): number {
   const { text } = b.props;
   if (listOf(b) || !text) return 0;
-  const { row, at } = RULINGS[kindOf(b.props.kind)];
+  const { row, at } = rulingOf(b);
   if (!at) return Math.max(0, ...squares(text, colsOf(b)).map(([, y]) => y + 1));
   if (typeof document === "undefined") return 0;
   // A hidden block as wide as this one, so the copy takes the rules of `.block .written` and wraps as drawn.
@@ -157,11 +162,11 @@ export function lengthened(doc: Doc): Doc {
   const pages = doc.pages.map((p) => ({
     ...p,
     blocks: p.blocks.map((b) => {
-      if (b.type !== "ruling" || !RULINGS[kindOf(b.props.kind)].at) return b;
+      if (b.type !== "ruling" || !rulingOf(b).at) return b;
       const need = rowsNeeded(b);
       if (need <= rowsOf(b)) return b;
       grew = true;
-      return { ...b, ...tall(b, Math.round(need * RULINGS[kindOf(b.props.kind)].row * 100) / 100) };
+      return { ...b, ...tall(b, Math.round(need * rulingOf(b).row * 100) / 100) };
     }),
   }));
   return grew ? { ...doc, pages } : doc;

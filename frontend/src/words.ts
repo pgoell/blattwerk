@@ -1,6 +1,6 @@
 // The model of the Lernwörter: how a block takes the sheet's list, lets it go, and how the linked Lineaturen grow
 // with it. Pure functions, so the editor and the tests share them.
-import { MARGIN, RULINGS, dir, kindOf, listOf, rowsOf, shownParas, sizeOf, startOf, stored, tall, tied, wordsIn, type Block, type Box, type Doc, type ListMode, type Page, type Ruling, type RulingBlock, type SuchselProps, type TextProps } from "./sheet";
+import { MARGIN, RULINGS, dir, listOf, rulingOf, rowsOf, shownParas, sizeOf, startOf, stored, tall, tied, wordsIn, type Block, type Box, type Doc, type ListMode, type Page, type Ruling, type RulingBlock, type SuchselProps, type TextProps } from "./sheet";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -18,7 +18,7 @@ export function filled(b: RulingBlock, W: number, H: number): Partial<Box> {
   // The corner the block starts at; the other end of that edge lies its width along.
   const [x, y] = [b.x + (b.w - b.w * c + b.h * s) / 2, b.y + (b.h - b.w * s - b.h * c) / 2];
   const most = Math.min(room(x, -s, W), room(x + b.w * c, -s, W), room(y, c, H), room(y + b.w * s, c, H));
-  return tall(b, round(Math.max(1, Math.floor(most / RULINGS[kindOf(b.props.kind)].row + 0.05)) * RULINGS[kindOf(b.props.kind)].row));
+  return tall(b, round(Math.max(1, Math.floor(most / rulingOf(b).row + 0.05)) * rulingOf(b).row));
 }
 
 // The words a linked block does not show: a row holds one word, so the rest are cut off. A run-on block shows from its `from`.
@@ -41,7 +41,7 @@ const overlapsX = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x;
 
 const canGrow = (b: Block, rulings: RulingBlock[]): b is RulingBlock => b.type === "ruling" && !!listOf(b) && !b.locked && !b.angle && !runsOn(b, rulings);
 
-const rowHeight = (b: RulingBlock) => RULINGS[kindOf(b.props.kind)].row;
+const rowHeight = (b: RulingBlock) => rulingOf(b).row;
 
 // Linked rulings one under the next, each the first block under the one above and no further than the template's gap.
 function chainsOf(blocks: Block[], rulings: RulingBlock[]): RulingBlock[][] {
@@ -209,7 +209,7 @@ export function followDoc(doc: Doc): Doc {
 export function linked(b: RulingBlock, mode: ListMode, words: string[], W: number, H: number): RulingBlock {
   const props = { ...b.props, list: mode };
   if (listOf(b) || b.locked) return { ...b, props };
-  const { row } = RULINGS[kindOf(b.props.kind)];
+  const { row } = rulingOf(b);
   const most = Math.floor((filled(b, W, H).h ?? b.h) / row + 0.05);
   const rows = Math.max(rowsOf(b), Math.min(words.length, most));
   if (rows <= rowsOf(b)) return { ...b, props };

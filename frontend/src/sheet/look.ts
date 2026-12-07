@@ -121,6 +121,22 @@ export const RULINGS: Record<Ruling, { name: string; row: number; at?: number[];
 };
 // A Lineatur of a kind nobody knows draws as Lineatur 1, the kind a new one has.
 export const kindOf = (kind: unknown): Ruling => (typeof kind === "string" && Object.hasOwn(RULINGS, kind) ? (kind as Ruling) : "l1");
+// How large a Lineatur on lines is drawn, as a share of its kind's own size: its lines and its letters grow together,
+// so the small letters still fill the band. Karo keeps its squares. A sheet may come from anywhere: a value that is no
+// number is 1, and one out of bounds is held to them.
+export const RULING_SCALE = { min: 0.5, max: 2, step: 0.1 } as const;
+export const rulingScale = (b: RulingBlock): number => {
+  const s = b.props.scale;
+  return RULINGS[kindOf(b.props.kind)].at && typeof s === "number" && Number.isFinite(s) ? Math.min(RULING_SCALE.max, Math.max(RULING_SCALE.min, s)) : 1;
+};
+// A block's row in mm, its lines, zones and writing line, and its font size: its kind's, at its scale.
+export const rulingOf = (b: RulingBlock): (typeof RULINGS)[Ruling] => {
+  const r = RULINGS[kindOf(b.props.kind)];
+  const s = rulingScale(b);
+  if (s === 1) return r;
+  const by = (n: number) => Math.round(n * s * 1e4) / 1e4;
+  return { ...r, row: by(r.row), at: r.at?.map(by), zones: r.zones?.map(by), band: by(r.band), base: by(r.base), size: by(r.size) };
+};
 // A house stands on a row of a kind with zones, when the block says so. A sheet may come from anywhere, so the flag reads strictly.
 export const houseOf = (b: RulingBlock): boolean => !!RULINGS[kindOf(b.props.kind)].zones && b.props.house === true;
 // The tint of a house: the room alone, or roof, room and cellar. Any other stored value is no tint.
@@ -138,27 +154,26 @@ export const shade = (color: string): string =>
 // The three light tints of a house: its roof, its room and its cellar.
 export const HOUSE = { roof: "#f6c4bd", room: "#fcefb4", cellar: "#d9cdbd" };
 // A house is one and a half rooms wide, and a room is the band between a row's second and third zone line.
-export const houseWidth = (kind: Ruling): number => {
-  const z = RULINGS[kind].zones;
+export const houseWidth = (b: RulingBlock): number => {
+  const z = rulingOf(b).zones;
   return z ? 1.5 * (z[2] - z[1]) : 0;
 };
 // How far the text starts from a block's left, in mm: past the house, 0.2 of a room of air, and the font's j, whose
 // ink hangs left of its letter. The 0.02 em covers half the stroke of an outline trace (0.035 em). None with no house.
 export const indentOf = (b: RulingBlock): number => {
-  const kind = kindOf(b.props.kind);
-  const z = RULINGS[kind].zones;
+  const { zones: z, size } = rulingOf(b);
   const font = fontOf(b.props.font);
-  return houseOf(b) && z ? houseWidth(kind) + 0.2 * (z[2] - z[1]) + (LEFT[font] + 0.02) * RULINGS[kind].size * fontScale(font) : 0;
+  return houseOf(b) && z ? houseWidth(b) + 0.2 * (z[2] - z[1]) + (LEFT[font] + 0.02) * size * fontScale(font) : 0;
 };
 // How many rows of its ruling fit a block. Moveable's pixels leave a height a hair short of a full row.
-export const rowsOf = (b: RulingBlock) => Math.floor(b.h / RULINGS[kindOf(b.props.kind)].row + 0.05);
-export const colsOf = (b: RulingBlock) => Math.floor(b.w / RULINGS[kindOf(b.props.kind)].row + 0.05);
+export const rowsOf = (b: RulingBlock) => Math.floor(b.h / rulingOf(b).row + 0.05);
+export const colsOf = (b: RulingBlock) => Math.floor(b.w / rulingOf(b).row + 0.05);
 // Where the text on a ruling lies in its block: a line of text to a row, the baseline on the row's writing line.
 // The box ends below the last row's descenders, so text past the last row is cut off.
 // On Karo the field only takes the typing: its letters are unseen and as wide as a square, so the caret stands
 // between the squares, and `Lines` draws the characters.
 export function writtenStyle(b: RulingBlock, k: number): CSSProperties {
-  const { row, at, base, size } = RULINGS[kindOf(b.props.kind)];
+  const { row, at, base, size } = rulingOf(b);
   if (!at)
     return {
       fontFamily: "Geist Mono Variable",

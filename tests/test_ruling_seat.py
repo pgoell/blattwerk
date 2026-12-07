@@ -33,19 +33,22 @@ BASELINES = """() => {
 }"""
 
 
+@pytest.mark.parametrize("scale", [1, 0.6, 1.7])
 @pytest.mark.parametrize("kind", KINDS)
-def test_a_lineaturs_text_stands_on_its_writing_line(browser, server, kind):
+def test_a_lineaturs_text_stands_on_its_writing_line(browser, server, kind, scale):
     """Every font's baseline lies on the writing line of the first row and of the second.
 
     The browser seats a line of text by whole pixels of the font's ascent and descent, so a
-    place worked out from the font's numbers alone lay up to 0.46 mm above the line.
+    place worked out from the font's numbers alone lay up to 0.46 mm above the line. A Lineatur
+    drawn larger or smaller has its rows and its writing line at the same scale.
     """
-    row, line = KINDS[kind]
+    row, line = (scale * n for n in KINDS[kind])
     blocks = [
         box(
             font,
             "ruling",
-            {"kind": kind, "color": "#222222", "font": font, "text": "nxn\nnxn"},
+            {"kind": kind, "color": "#222222", "font": font, "text": "nxn\nnxn"}
+            | ({"scale": scale} if scale != 1 else {}),
             z=n,
             x=10,
             y=10 + n * 3 * row,

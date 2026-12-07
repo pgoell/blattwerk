@@ -5,7 +5,7 @@ export { KARO, PT, mathsHeight } from "./height";
 export { decimalsOf } from "./decimal";
 export { MARGIN, K, turned, dir, tall, fitWidth } from "./sheet/box";
 export type { Box, Kind, Corner, Align, Valign } from "./sheet/box";
-export { TINTS, GREYS, FONTS, fontOf, fontScale, dottedFamily, traceOf, fadeOf, fadeAt, FONT_GROUPS, RULINGS, kindOf, houseOf, houseTintOf, bandOf, bandColorOf, shade, HOUSE, houseWidth, indentOf, rowsOf, colsOf, keepsFractions, writtenStyle, textStyle, inset } from "./sheet/look";
+export { TINTS, GREYS, FONTS, fontOf, fontScale, dottedFamily, traceOf, fadeOf, fadeAt, FONT_GROUPS, RULINGS, kindOf, RULING_SCALE, rulingScale, rulingOf, houseOf, houseTintOf, bandOf, bandColorOf, shade, HOUSE, houseWidth, indentOf, rowsOf, colsOf, keepsFractions, writtenStyle, textStyle, inset } from "./sheet/look";
 export { trackingOf, cursive, withTracking } from "./sheet/tracking";
 export type { Font, Ruling, Tints, Trace, Fade } from "./sheet/look";
 export { listColsOf, holesOf, lineOf, isLine, far, boxed, parasOf, shownParas, stored, listed, cleared, symbol } from "./sheet/text";

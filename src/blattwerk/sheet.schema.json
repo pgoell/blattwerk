@@ -1663,6 +1663,12 @@
               "type": "string",
               "description": "The colour of the lines, as a six digit hex colour such as #1a56db."
             },
+            "scale": {
+              "type": "number",
+              "description": "How large the lines and the text on them are drawn, as a share of the kind's own size: 1.5 makes the rows and the letters half as large again, so the small letters still fill the band. Karo keeps its squares and does not use this. Absent means 1.",
+              "minimum": 0.5,
+              "maximum": 2
+            },
             "text": {
               "type": "string",
               "description": "Text printed on the lines, in the block's font. Left out, the lines stand alone."

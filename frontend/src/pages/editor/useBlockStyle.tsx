@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { fresh } from "../../history";
-import { FIELDS, K, RULINGS, boxed, colsOf, kindOf, rowsOf, sizeOf, squares, sum, tall, type Block, type Box, type Guides, type ListMode, type NameBlock, type TableBlock, type TextProps } from "../../sheet";
+import { FIELDS, K, boxed, colsOf, rowsOf, rulingOf, sizeOf, squares, sum, tall, type Block, type Box, type Guides, type ListMode, type NameBlock, type TableBlock, type TextProps } from "../../sheet";
 import { followDoc, linked, loose as cutLoose, looseText } from "../../words";
 import { list } from "../Field";
 import { EDGE, basisOf, heightsOf, next } from "../../cells";
@@ -175,7 +175,7 @@ function change(fn: (blocks: Block[]) => Block[], key?: string) {
   // scroll height is taller than its box: the lines are that height in rows. Growth stops at the foot of the page, and
   // a block never shrinks by itself. Text and height share the typing's key, so one undo step takes both back.
   function typeRuling(b: Extract<Block, { type: "ruling" }>, text: string, area: HTMLTextAreaElement) {
-    const { row, at } = RULINGS[kindOf(b.props.kind)];
+    const { row, at } = rulingOf(b);
     const have = rowsOf(b);
     const need = at
       ? area.scrollHeight > area.clientHeight + 1 ? Math.round(area.scrollHeight / (row * K)) : 0
