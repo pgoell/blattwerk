@@ -30,6 +30,7 @@ export const CORNERS = ["nw", "ne", "sw", "se"];
 // gives and takes its houses, `house` and `houseTint`, and its middle band, `band` and `bandColor`. Every block
 // gives and takes the numbering before it, `mark`. The Silbenbögen and the Silbenfarbe go along, `syllables`, `tints`
 // and `tintsAcross`, and the letter colours, `marks`, but not the words split by hand, `breaks`: they belong to the words.
+// A Lineatur's size, `scale`, stays too: it sets the block's height, which a brush leaves alone.
 export const LOOK = ["font", "size", "bold", "italic", "underline", "color", "spacing", "tracking", "align", "valign", "syllables", "tints", "tintsAcross", "marks", "trace", "fade", "fill", "opacity", "stroke", "strokeOpacity", "strokeWidth", "dash"] as const;
 // The part of it that belongs to the words, with the breaks set by hand, the gaps and the solution words, and the
 // Schüttelwörter with their settings: a line takes none of these.

@@ -40,17 +40,20 @@ export function RulingPanel({
   const n = unshown(rulings, words, lineaturen);
   // A ruling keeps its rows when its type changes, and grows to the rows its text needs, up to the foot of the page.
   // A kind change keeps its rows and takes rows away only where the page foot cuts them short; the buttons give the rows themselves.
+  // The box of `b` once it has the props of `next`: its rows, or more where the text needs them, and past the foot the
+  // rows that still fit, measured by its lowest corner, so a turned one as it lies.
+  const fit = (b: RulingBlock, next: RulingBlock): [string, Partial<Box>] => {
+    const { row } = rulingOf(next);
+    let n = Math.max(rowsOf(b), rowsNeeded(next));
+    while (n > 1 && lowest({ ...b, ...tall(b, round(n * row)) }) > H - MARGIN + 0.01) n--;
+    return [b.id, tall(b, round(Math.max(1, n) * row))];
+  };
   const rule = (kind: Ruling, rows?: number) => {
     style("ruling", { kind }, "ruling");
     place(
       rulings.map((b) => {
         const next = { ...b, props: { ...b.props, kind } };
-        const { row } = rulingOf(next);
-        if (rows !== undefined) return [b.id, tall(b, round(Math.max(1, rows) * row))];
-        // Past the foot it keeps the rows that still fit, measured by its lowest corner, so a turned one as it lies.
-        let n = Math.max(rowsOf(b), rowsNeeded(next));
-        while (n > 1 && lowest({ ...b, ...tall(b, round(n * row)) }) > H - MARGIN + 0.01) n--;
-        return [b.id, tall(b, round(Math.max(1, n) * row))];
+        return rows === undefined ? fit(b, next) : [b.id, tall(b, round(Math.max(1, rows) * rulingOf(next).row))];
       }),
       "ruling",
     );
@@ -62,16 +65,7 @@ export function RulingPanel({
   const sized = (to: number) => {
     const s = Math.round(Math.min(RULING_SCALE.max, Math.max(RULING_SCALE.min, to)) * 10) / 10;
     style("ruling", { scale: s === 1 ? undefined : s }, "scale", lined.map((b) => b.id));
-    place(
-      lined.map((b) => {
-        const next = { ...b, props: { ...b.props, scale: s } };
-        const { row } = rulingOf(next);
-        let n = Math.max(rowsOf(b), rowsNeeded(next));
-        while (n > 1 && lowest({ ...b, ...tall(b, round(n * row)) }) > H - MARGIN + 0.01) n--;
-        return [b.id, tall(b, round(Math.max(1, n) * row))];
-      }),
-      "scale",
-    );
+    place(lined.map((b) => fit(b, { ...b, props: { ...b.props, scale: s } })), "scale");
   };
   // A ruling fills the room between the margins along the way it lies: both ends go out from its centre until a
   // corner would cross a margin. A slanted one stays as it is when it lies past a margin along its way and has

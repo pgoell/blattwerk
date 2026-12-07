@@ -1,6 +1,6 @@
 // The model of the Lernwörter: how a block takes the sheet's list, lets it go, and how the linked Lineaturen grow
 // with it. Pure functions, so the editor and the tests share them.
-import { MARGIN, RULINGS, dir, listOf, rulingOf, rowsOf, shownParas, sizeOf, startOf, stored, tall, tied, wordsIn, type Block, type Box, type Doc, type ListMode, type Page, type Ruling, type RulingBlock, type SuchselProps, type TextProps } from "./sheet";
+import { MARGIN, dir, listOf, rulingOf, rowsOf, shownParas, sizeOf, startOf, stored, tall, tied, wordsIn, type Block, type Box, type Doc, type ListMode, type Page, type Ruling, type RulingBlock, type SuchselProps, type TextProps } from "./sheet";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
