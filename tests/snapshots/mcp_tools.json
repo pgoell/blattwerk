@@ -4666,6 +4666,12 @@
                   "$ref": "#/definitions/LetterMarks",
                   "description": "Colours letters by kind: the vowels a, e, i, o, u, the umlauts ä, ö, ü, the other letters, the first or last letter of a word, and up to three letter groups such as \"sch\". Absent means no letters are coloured this way. Punctuation is not coloured."
                 },
+                "scale": {
+                  "description": "How large the lines and the text on them are drawn, as a share of the kind's own size: 1.5 makes the rows and the letters half as large again, so the small letters still fill the band. Karo keeps its squares and does not use this. Absent means 1.",
+                  "maximum": 2,
+                  "minimum": 0.5,
+                  "type": "number"
+                },
                 "syllables": {
                   "description": "Draws an arc under each syllable of the text on the lines or in the squares. Left out, no arcs.",
                   "type": "boolean"
@@ -8573,6 +8579,12 @@
                 "marks": {
                   "$ref": "#/definitions/LetterMarks",
                   "description": "Colours letters by kind: the vowels a, e, i, o, u, the umlauts ä, ö, ü, the other letters, the first or last letter of a word, and up to three letter groups such as \"sch\". Absent means no letters are coloured this way. Punctuation is not coloured."
+                },
+                "scale": {
+                  "description": "How large the lines and the text on them are drawn, as a share of the kind's own size: 1.5 makes the rows and the letters half as large again, so the small letters still fill the band. Karo keeps its squares and does not use this. Absent means 1.",
+                  "maximum": 2,
+                  "minimum": 0.5,
+                  "type": "number"
                 },
                 "syllables": {
                   "description": "Draws an arc under each syllable of the text on the lines or in the squares. Left out, no arcs.",
@@ -14002,6 +14014,12 @@
                 "marks": {
                   "$ref": "#/definitions/LetterMarks",
                   "description": "Colours letters by kind: the vowels a, e, i, o, u, the umlauts ä, ö, ü, the other letters, the first or last letter of a word, and up to three letter groups such as \"sch\". Absent means no letters are coloured this way. Punctuation is not coloured."
+                },
+                "scale": {
+                  "description": "How large the lines and the text on them are drawn, as a share of the kind's own size: 1.5 makes the rows and the letters half as large again, so the small letters still fill the band. Karo keeps its squares and does not use this. Absent means 1.",
+                  "maximum": 2,
+                  "minimum": 0.5,
+                  "type": "number"
                 },
                 "syllables": {
                   "description": "Draws an arc under each syllable of the text on the lines or in the squares. Left out, no arcs.",
@@ -22436,6 +22454,12 @@
                   "$ref": "#/definitions/LetterMarks",
                   "description": "Colours letters by kind: the vowels a, e, i, o, u, the umlauts ä, ö, ü, the other letters, the first or last letter of a word, and up to three letter groups such as \"sch\". Absent means no letters are coloured this way. Punctuation is not coloured."
                 },
+                "scale": {
+                  "description": "How large the lines and the text on them are drawn, as a share of the kind's own size: 1.5 makes the rows and the letters half as large again, so the small letters still fill the band. Karo keeps its squares and does not use this. Absent means 1.",
+                  "maximum": 2,
+                  "minimum": 0.5,
+                  "type": "number"
+                },
                 "syllables": {
                   "description": "Draws an arc under each syllable of the text on the lines or in the squares. Left out, no arcs.",
                   "type": "boolean"
@@ -26338,6 +26362,12 @@
                 "marks": {
                   "$ref": "#/definitions/LetterMarks",
                   "description": "Colours letters by kind: the vowels a, e, i, o, u, the umlauts ä, ö, ü, the other letters, the first or last letter of a word, and up to three letter groups such as \"sch\". Absent means no letters are coloured this way. Punctuation is not coloured."
+                },
+                "scale": {
+                  "description": "How large the lines and the text on them are drawn, as a share of the kind's own size: 1.5 makes the rows and the letters half as large again, so the small letters still fill the band. Karo keeps its squares and does not use this. Absent means 1.",
+                  "maximum": 2,
+                  "minimum": 0.5,
+                  "type": "number"
                 },
                 "syllables": {
                   "description": "Draws an arc under each syllable of the text on the lines or in the squares. Left out, no arcs.",
