@@ -212,6 +212,32 @@ export function baselineLift(family: string | undefined, size: number, lineHeigh
   // A browser whose canvas does not tell a font's ascent takes nothing off.
   return Number.isFinite(baseline) ? baseline - Math.floor(baseline) + borrowed(family, size, weight, italic) : 0;
 }
+// How far below a paragraph's top a browser puts its first baseline, in px, by font, size and line height: read
+// from a hidden paragraph, since no formula holds (#1247). Chromium seats a line with a whole-pixel ascent and
+// descent and rounds the half-leading down, which lays a baseline up to two pixels above half the line plus the
+// font's own offset; WebKit keeps the fractions. The paragraph renders as a sheet's text does (`.paper` in
+// paper.css), which moves Chromium's rounding, and so does the device's pixel ratio, so that is in the key.
+const seats = new Map<string, number>();
+// Nothing while the font's file is not in: the paragraph would measure the fallback (#504).
+export function seatOf(family: string | undefined, size: number, lineHeight: number): number | undefined {
+  if (!family || typeof document === "undefined") return undefined;
+  const key = `${family}|${size}|${lineHeight}|${window.devicePixelRatio}`;
+  const seen = seats.get(key);
+  if (seen !== undefined) return seen;
+  // WebKit's `check` says yes to a font still on its way, so the status is asked too.
+  if (document.fonts.status !== "loaded" || !document.fonts.check(`${size}px "${family}"`)) return undefined;
+  const p = document.createElement("p");
+  p.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;margin:0;white-space:pre;font:${size}px "${family}";line-height:${lineHeight}px;text-rendering:geometricPrecision`;
+  // A box with no height stands on the baseline.
+  const strut = document.createElement("span");
+  strut.style.cssText = "display:inline-block;width:1px;height:0";
+  p.append(strut, "n");
+  document.body.append(p);
+  const seat = strut.getBoundingClientRect().top - p.getBoundingClientRect().top;
+  p.remove();
+  seats.set(key, seat);
+  return seat;
+}
 // Where the text on a ruling lies in its block: a line of text to a row, the baseline on the row's writing line.
 // The box ends below the last row's descenders, so text past the last row is cut off.
 // On Karo the field only takes the typing: its letters are unseen and as wide as a square, so the caret stands
@@ -236,14 +262,15 @@ export function writtenStyle(b: RulingBlock, k: number): CSSProperties {
     };
   const font = FONTS[fontOf(b.props.font)];
   const s = fontScale(fontOf(b.props.font));
-  const top = base - row / 2 - font[2] * size * s;
   const look = traceOf(b.props);
   const fade = fadeOf(b.props);
   const mask = fade && fadeMask(fade, rowsOf(b), row * k, (px) => `${px}px`);
   // The text starts right of a house. Border-box keeps the padding inside the full width of the box.
   const indent = indentOf(b);
   const family = look === "dotted" ? dottedFamily(b.props.font) : font[1];
-  const lift = baselineLift(family, size * s * k, row * k);
+  // The box's top in px: the first baseline lies on the writing line, wherever this browser seats it in a line.
+  // Until the font is in, where half the line and the font's own offset would put it.
+  const top = base * k - (seatOf(family, size * s * k, row * k) ?? (row / 2 + font[2] * size * s) * k);
   // An outline or a dotted cut reaches past the box's left edge: the box takes `ext` px more to the left and its
   // padding takes them back, so no letter moves. Whole px, as the cut is (see `.frame` in styles.css).
   // A plain or grey text reaches as far as its font's letters (#489).
@@ -255,8 +282,8 @@ export function writtenStyle(b: RulingBlock, k: number): CSSProperties {
     fontFamily: family,
     fontSize: size * s * k,
     lineHeight: `${row * k}px`,
-    top: top * k - lift,
-    height: (rowsOf(b) * row - top + Math.max(0, base + size / 2 - row)) * k,
+    top,
+    height: (rowsOf(b) * row + Math.max(0, base + size / 2 - row)) * k - top,
     color: look === "grey" ? "#aaaaaa" : undefined,
     ...(look === "outline" && OUTLINE),
     ...(mask && { WebkitMaskImage: mask, maskImage: mask }),
