@@ -3,7 +3,7 @@
 import { storedPlaces, type Places } from "../places";
 import type { Breaks } from "../syllables";
 import { type Box, tall } from "./box";
-import { RULINGS, kindOf, rowsOf } from "./look";
+import { RULINGS, kindOf, rowsOf, rulingOf } from "./look";
 import type { MathsBlock, Range } from "./maths";
 import { type RulingBlock, listOf, rowsNeeded } from "./ruling";
 import type { TableBlock } from "./table";
@@ -174,7 +174,7 @@ export function whole(b: Block): Block {
   // A Karo whose text needs more rows than it has grows to them, as a sheet saved before the kind changed did not.
   if (b.type === "ruling" && !RULINGS[kindOf(b.props.kind)].at && !listOf(b)) {
     const need = rowsNeeded(b);
-    if (need > rowsOf(b)) return { ...b, ...tall(b, Math.round(need * RULINGS[kindOf(b.props.kind)].row * 100) / 100) };
+    if (need > rowsOf(b)) return { ...b, ...tall(b, Math.round(need * rulingOf(b).row * 100) / 100) };
   }
   if (b.type !== "maths" || (b.props.a && b.props.b)) return b;
   const any = Array.from(String(b.props.max), (): Range => [0, 9]);

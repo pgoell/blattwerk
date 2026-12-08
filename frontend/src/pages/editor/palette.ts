@@ -36,6 +36,7 @@ export const LOOK = ["font", "size", "bold", "italic", "underline", "color", "sp
 export const WORDS: string[] = ["font", "size", "bold", "italic", "underline", "color", "spacing", "tracking", "align", "valign", "syllables", "tints", "tintsAcross", "marks", "breaks", "gapWidth", "bank", "mix", "mixFirst", "mixCaps", "mixLine", "list", "listCols", "holes", "holeSeed"];
 export type Coat = Partial<TextProps> & { mark?: string; rule?: string; trace?: boolean | "outline" | "dotted"; fade?: Fade; numbering?: string; house?: boolean; houseTint?: "room" | "all"; band?: boolean; bandColor?: string; motif?: Motif; scale?: number; mono?: boolean; paper?: Graph };
 // Karo is always in print, and a written exercise is as large as its squares: they have no script and no size.
+// A Lineatur's size, `scale`, is not in its list: it sets the block's height, which a brush leaves alone.
 export const takes = (b: Block): readonly (keyof Coat)[] => {
   const school: (keyof Coat)[] = b.type === "ruling" ? (RULINGS[kindOf(b.props.kind)].zones ? ["font", "tracking", "rule", "trace", "fade", "house", "houseTint", "band", "bandColor", "marks"] : RULINGS[kindOf(b.props.kind)].at ? ["font", "tracking", "rule", "trace", "fade", "marks"] : ["rule", "trace", "fade", "marks"]) : b.type === "maths" ? (b.props.format === "written" ? ["numbering"] : ["size", "numbering"]) : b.type === "formula" ? ["size", "color", "align"] : [];
   // A line gives its stroke. Any other shape gives the frame's look and its Muster or Lineatur. `isLine` as a

@@ -1,9 +1,13 @@
-// School fonts and rulings, and the CSS that seats writing on a line. The metric tables stay here.
+// School fonts and rulings, and the CSS that seats writing on a line. The metric tables stay here; how a browser
+// seats a baseline is in baseline.ts.
 
 import { PT } from "../height";
 import type { RulingBlock } from "./ruling";
 import type { TextProps } from "./text";
 import type { CSSProperties } from "react";
+import { baselineLift, seatOf } from "./baseline";
+
+export { keepsFractions } from "./baseline";
 
 export type Font = keyof typeof FONTS;
 export type Ruling = "l1" | "l2" | "l3" | "l4" | "lines" | "k5" | "k7";
@@ -117,6 +121,22 @@ export const RULINGS: Record<Ruling, { name: string; row: number; at?: number[];
 };
 // A Lineatur of a kind nobody knows draws as Lineatur 1, the kind a new one has.
 export const kindOf = (kind: unknown): Ruling => (typeof kind === "string" && Object.hasOwn(RULINGS, kind) ? (kind as Ruling) : "l1");
+// How large a Lineatur on lines is drawn, as a share of its kind's own size: its lines and its letters grow together,
+// so the small letters still fill the band. Karo keeps its squares. A sheet may come from anywhere: a value that is no
+// number is 1, and one out of bounds is held to them.
+export const RULING_SCALE = { min: 0.5, max: 2, step: 0.1 } as const;
+export const rulingScale = (b: RulingBlock): number => {
+  const s = b.props.scale;
+  return RULINGS[kindOf(b.props.kind)].at && typeof s === "number" && Number.isFinite(s) ? Math.min(RULING_SCALE.max, Math.max(RULING_SCALE.min, s)) : 1;
+};
+// A block's row in mm, its lines, zones and writing line, and its font size: its kind's, at its scale.
+export const rulingOf = (b: RulingBlock): (typeof RULINGS)[Ruling] => {
+  const r = RULINGS[kindOf(b.props.kind)];
+  const s = rulingScale(b);
+  if (s === 1) return r;
+  const by = (n: number) => Math.round(n * s * 1e4) / 1e4;
+  return { ...r, row: by(r.row), at: r.at?.map(by), zones: r.zones?.map(by), band: by(r.band), base: by(r.base), size: by(r.size) };
+};
 // A house stands on a row of a kind with zones, when the block says so. A sheet may come from anywhere, so the flag reads strictly.
 export const houseOf = (b: RulingBlock): boolean => !!RULINGS[kindOf(b.props.kind)].zones && b.props.house === true;
 // The tint of a house: the room alone, or roof, room and cellar. Any other stored value is no tint.
@@ -134,90 +154,26 @@ export const shade = (color: string): string =>
 // The three light tints of a house: its roof, its room and its cellar.
 export const HOUSE = { roof: "#f6c4bd", room: "#fcefb4", cellar: "#d9cdbd" };
 // A house is one and a half rooms wide, and a room is the band between a row's second and third zone line.
-export const houseWidth = (kind: Ruling): number => {
-  const z = RULINGS[kind].zones;
+export const houseWidth = (b: RulingBlock): number => {
+  const z = rulingOf(b).zones;
   return z ? 1.5 * (z[2] - z[1]) : 0;
 };
 // How far the text starts from a block's left, in mm: past the house, 0.2 of a room of air, and the font's j, whose
 // ink hangs left of its letter. The 0.02 em covers half the stroke of an outline trace (0.035 em). None with no house.
 export const indentOf = (b: RulingBlock): number => {
-  const kind = kindOf(b.props.kind);
-  const z = RULINGS[kind].zones;
+  const { zones: z, size } = rulingOf(b);
   const font = fontOf(b.props.font);
-  return houseOf(b) && z ? houseWidth(kind) + 0.2 * (z[2] - z[1]) + (LEFT[font] + 0.02) * RULINGS[kind].size * fontScale(font) : 0;
+  return houseOf(b) && z ? houseWidth(b) + 0.2 * (z[2] - z[1]) + (LEFT[font] + 0.02) * size * fontScale(font) : 0;
 };
 // How many rows of its ruling fit a block. Moveable's pixels leave a height a hair short of a full row.
-export const rowsOf = (b: RulingBlock) => Math.floor(b.h / RULINGS[kindOf(b.props.kind)].row + 0.05);
-export const colsOf = (b: RulingBlock) => Math.floor(b.w / RULINGS[kindOf(b.props.kind)].row + 0.05);
-// WebKit keeps the fraction of a line's baseline, Chromium (the print) puts it on a whole pixel: the text of a
-// Lineatur then lies up to a pixel lower on the screen than in the print (issue #499). Measured once.
-export let keepsFraction: boolean | undefined;
-// Each font's whole-pixel ascent and descent by the canvas font string, from a canvas.
-export const metrics = new Map<string, [number, number]>();
-// A font's descent over its size, measured large so a whole pixel of rounding is a small share of it.
-const descentRatio = new Map<string, number>();
-export function keepsFractions() {
-  if (keepsFraction === undefined) {
-    if (typeof document === "undefined") return false;
-    // Monospace: the measure does not wait for a font to load.
-    const p = document.createElement("p");
-    p.style.cssText = "position:absolute;visibility:hidden;margin:0;white-space:pre;font:48.0113px monospace;line-height:75.5906px";
-    const strut = document.createElement("span");
-    strut.style.cssText = "display:inline-block;width:1px;height:0";
-    p.append(strut, "a");
-    document.body.append(p);
-    const at = strut.getBoundingClientRect().top - p.getBoundingClientRect().top;
-    p.remove();
-    keepsFraction = at !== Math.floor(at);
-  }
-  return keepsFraction;
-}
-// How many whole pixels Chromium borrows from the ascent. On Linux, with geometricPrecision, Blink rounds
-// Skia's descent to a whole pixel and, when that rounded it down, takes the pixel back from the ascent
-// (AscentDescentWithHacks). WebKit does not. A descent a few thousandths past a whole pixel can still go
-// the other way: the canvas ratio is only good to half a pixel at the size it was measured.
-function borrowed(family: string, size: number, weight: number, italic: boolean) {
-  const key = `${italic}|${weight}|${family}`;
-  let ratio = descentRatio.get(key);
-  if (ratio === undefined) {
-    if (document.fonts.status !== "loaded") return 0;
-    const ctx = document.createElement("canvas").getContext("2d")!;
-    ctx.font = `${italic ? "italic" : "normal"} ${weight} 6400px "${family}"`;
-    const descent = ctx.measureText("n").fontBoundingBoxDescent;
-    ratio = descent > 0 ? descent / 6400 : 0;
-    descentRatio.set(key, ratio);
-  }
-  const down = ratio * size;
-  // 24 pt lands a binary hair under a half, which would borrow a pixel the print does not (#504).
-  const half = Math.round(down * 2) / 2;
-  const at = Math.abs(down - half) < 1e-4 ? half : down;
-  return Math.floor(at + 0.5) < at ? 1 : 0;
-}
-// How far in px to lift a line in WebKit so its baseline meets the print: the fraction past the whole pixel,
-// and the pixel Chromium borrowed.
-export function baselineLift(family: string | undefined, size: number, lineHeight: number, weight = 400, italic = false) {
-  const face = `${italic ? "italic" : "normal"} ${weight} ${size}px "${family}"`;
-  if (!family || !keepsFractions()) return 0;
-  // A panel font puts the status back to loading. A measured face keeps its lift (#504).
-  const seen = metrics.has(face);
-  if (!seen && (document.fonts.status !== "loaded" || !(document.fonts.check(face) || document.fonts.check(`${size}px "${family}"`)))) return 0;
-  if (!seen) {
-    const ctx = document.createElement("canvas").getContext("2d")!;
-    ctx.font = face;
-    const n = ctx.measureText("n");
-    metrics.set(face, [n.fontBoundingBoxAscent, n.fontBoundingBoxDescent]);
-  }
-  const [ascent, descent] = metrics.get(face)!;
-  const baseline = lineHeight / 2 + (ascent - descent) / 2;
-  // A browser whose canvas does not tell a font's ascent takes nothing off.
-  return Number.isFinite(baseline) ? baseline - Math.floor(baseline) + borrowed(family, size, weight, italic) : 0;
-}
+export const rowsOf = (b: RulingBlock) => Math.floor(b.h / rulingOf(b).row + 0.05);
+export const colsOf = (b: RulingBlock) => Math.floor(b.w / rulingOf(b).row + 0.05);
 // Where the text on a ruling lies in its block: a line of text to a row, the baseline on the row's writing line.
 // The box ends below the last row's descenders, so text past the last row is cut off.
 // On Karo the field only takes the typing: its letters are unseen and as wide as a square, so the caret stands
 // between the squares, and `Lines` draws the characters.
 export function writtenStyle(b: RulingBlock, k: number): CSSProperties {
-  const { row, at, base, size } = RULINGS[kindOf(b.props.kind)];
+  const { row, at, base, size } = rulingOf(b);
   if (!at)
     return {
       fontFamily: "Geist Mono Variable",
@@ -236,14 +192,15 @@ export function writtenStyle(b: RulingBlock, k: number): CSSProperties {
     };
   const font = FONTS[fontOf(b.props.font)];
   const s = fontScale(fontOf(b.props.font));
-  const top = base - row / 2 - font[2] * size * s;
   const look = traceOf(b.props);
   const fade = fadeOf(b.props);
   const mask = fade && fadeMask(fade, rowsOf(b), row * k, (px) => `${px}px`);
   // The text starts right of a house. Border-box keeps the padding inside the full width of the box.
   const indent = indentOf(b);
   const family = look === "dotted" ? dottedFamily(b.props.font) : font[1];
-  const lift = baselineLift(family, size * s * k, row * k);
+  // The box's top in px: the first baseline lies on the writing line, wherever this browser seats it in a line.
+  // Until the font is in, where half the line and the font's own offset would put it.
+  const top = base * k - (seatOf(family, size * s * k, row * k) ?? (row / 2 + font[2] * size * s) * k);
   // An outline or a dotted cut reaches past the box's left edge: the box takes `ext` px more to the left and its
   // padding takes them back, so no letter moves. Whole px, as the cut is (see `.frame` in styles.css).
   // A plain or grey text reaches as far as its font's letters (#489).
@@ -255,8 +212,8 @@ export function writtenStyle(b: RulingBlock, k: number): CSSProperties {
     fontFamily: family,
     fontSize: size * s * k,
     lineHeight: `${row * k}px`,
-    top: top * k - lift,
-    height: (rowsOf(b) * row - top + Math.max(0, base + size / 2 - row)) * k,
+    top,
+    height: (rowsOf(b) * row + Math.max(0, base + size / 2 - row)) * k - top,
     color: look === "grey" ? "#aaaaaa" : undefined,
     ...(look === "outline" && OUTLINE),
     ...(mask && { WebkitMaskImage: mask, maskImage: mask }),

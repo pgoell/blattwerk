@@ -4,7 +4,7 @@ title: "Block: ruling"
 description: "The Lineatur's kind and colour, and the words it may show on its rows."
 tags: [block, ruling]
 covers: [ruling]
-generated: { by: "process:frontend/okf.mjs", at: 2026-11-03T05:37:31Z }
+generated: { by: "process:frontend/okf.mjs", at: 2026-12-07T21:53:08Z }
 ---
 
 # ruling
@@ -39,6 +39,7 @@ Every block has the box fields of the [page model](../page-model.md). This page 
 | --- | --- | --- | --- | --- |
 | kind | string | `l1`, `l2`, `l3`, `l4`, `lines`, `k5`, `k7` | yes | The ruled pattern (Lineatur) kind: its line pattern and school level, one of the RULINGS keys, such as "l1" for Lineatur 1 (Klasse 1). Required. |
 | color | string |  | yes | The colour of the lines, as a six digit hex colour such as #1a56db. |
+| scale | number | 0.5 to 2 | no | How large the lines and the text on them are drawn, as a share of the kind's own size: 1.5 makes the rows and the letters half as large again, so the small letters still fill the band. Karo keeps its squares and does not use this. Absent means 1. |
 | text | string |  | no | Text printed on the lines, in the block's font. Left out, the lines stand alone. |
 | font | string | `andika`, `nord`, `sued`, `grund`, `urff`, `va`, `sas`, `la` | no | The font of the text printed on the lines. Left out, the default font is used. |
 | tracking | number | 0 to 1 | no | Extra space between the letters on the lines (Zeichenabstand), as a share of the font size. 0 is the font's own spacing and 1 leaves a gap as wide as the letters are tall. Absent means 0. On a cursive script the joins between the letters break. Karo keeps one letter in each square and does not use this. |

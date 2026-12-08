@@ -1,6 +1,6 @@
 // A Lineatur's rows, its width across the page, and the Lernwörter it writes.
 import { round } from "../../arrange";
-import { MARGIN, RULINGS, bandColorOf, bandOf, boxed, cursive, dir, foldsOf, fontOf, houseOf, houseTintOf, kindOf, listOf, lowest, rowsNeeded, rowsOf, shade, tall, type Block, type Box, type Doc, type ListMode, type Ruling, type RulingBlock } from "../../sheet";
+import { MARGIN, RULINGS, RULING_SCALE, bandColorOf, bandOf, boxed, cursive, dir, foldsOf, fontOf, houseOf, houseTintOf, kindOf, listOf, lowest, rowsNeeded, rowsOf, rulingOf, rulingScale, shade, tall, type Block, type Box, type Doc, type ListMode, type Ruling, type RulingBlock } from "../../sheet";
 import { filled, room, unshown } from "../../words";
 import type { Picked } from "../Field";
 import { FontSelect, unknownFont } from "./font";
@@ -38,22 +38,33 @@ export function RulingPanel({
   const tables = sel.filter((b) => b.type === "table");
   const mode = rulings.every((b) => listOf(b)) ? listOf(rulings[0]) : undefined;
   const n = unshown(rulings, words, lineaturen);
-  // A ruling keeps its rows when its type changes, and grows to the rows its text needs, up to the foot of the page.
-  // A kind change keeps its rows and takes rows away only where the page foot cuts them short; the buttons give the rows themselves.
+  // The box of `b` once it has the props of `next`: its rows, or more where the text needs them, and past the foot the
+  // rows that still fit, measured by its lowest corner, so a turned one as it lies.
+  const fit = (b: RulingBlock, next: RulingBlock): [string, Partial<Box>] => {
+    const { row } = rulingOf(next);
+    let n = Math.max(rowsOf(b), rowsNeeded(next));
+    while (n > 1 && lowest({ ...b, ...tall(b, round(n * row)) }) > H - MARGIN + 0.01) n--;
+    return [b.id, tall(b, round(Math.max(1, n) * row))];
+  };
+  // A kind change goes through fit; the buttons give the rows themselves.
   const rule = (kind: Ruling, rows?: number) => {
     style("ruling", { kind }, "ruling");
-    const row = RULINGS[kindOf(kind)].row;
     place(
       rulings.map((b) => {
-        if (rows !== undefined) return [b.id, tall(b, round(Math.max(1, rows) * row))];
         const next = { ...b, props: { ...b.props, kind } };
-        // Past the foot it keeps the rows that still fit, measured by its lowest corner, so a turned one as it lies.
-        let n = Math.max(rowsOf(b), rowsNeeded(next));
-        while (n > 1 && lowest({ ...b, ...tall(b, round(n * row)) }) > H - MARGIN + 0.01) n--;
-        return [b.id, tall(b, round(Math.max(1, n) * row))];
+        return rows === undefined ? fit(b, next) : [b.id, tall(b, round(Math.max(1, rows) * rulingOf(next).row))];
       }),
       "ruling",
     );
+  };
+  // The lines and the letters of each Lineatur on lines grow or shrink together, as `rule` does: it keeps its rows, and
+  // takes more where its text needs them, up to the foot of the page. Karo keeps its squares.
+  const lined = rulings.filter((b) => RULINGS[kindOf(b.props.kind)].at);
+  const scale = lined.length ? rulingScale(lined[0]) : 1;
+  const sized = (to: number) => {
+    const s = Math.round(Math.min(RULING_SCALE.max, Math.max(RULING_SCALE.min, to)) * 10) / 10;
+    style("ruling", { scale: s === 1 ? undefined : s }, "scale", lined.map((b) => b.id));
+    place(lined.map((b) => fit(b, { ...b, props: { ...b.props, scale: s } })), "scale");
   };
   // A ruling fills the room between the margins along the way it lies: both ends go out from its centre until a
   // corner would cross a margin. A slanted one stays as it is when it lies past a margin along its way and has
@@ -159,6 +170,11 @@ export function RulingPanel({
           {RULINGS[kindOf(rulings[0].props.kind)].at && (
             <>
               <FontSelect label="Schriftart auf den Zeilen" value={fontOf(rulings[0].props.font)} unknown={unknownFont(rulings.map((b) => b.props.font))} onChange={(font) => style("ruling", { font })} />
+              <div className="seg">
+                <button aria-label="Schrift und Zeilen kleiner" disabled={fixed || scale <= RULING_SCALE.min} onClick={() => sized(scale - RULING_SCALE.step)}>−</button>
+                <output>Größe {Math.round(scale * 100)} %</output>
+                <button aria-label="Schrift und Zeilen größer" disabled={fixed || scale >= RULING_SCALE.max} onClick={() => sized(scale + RULING_SCALE.step)}>＋</button>
+              </div>
               <Tracking value={rulings[0].props.tracking} warn={rulings.some((b) => RULINGS[kindOf(b.props.kind)].at && cursive(b.props.font))} onChange={(n) => style("ruling", { tracking: n }, "tracking", rulings.filter((b) => RULINGS[kindOf(b.props.kind)].at).map((b) => b.id))} />
             </>
           )}

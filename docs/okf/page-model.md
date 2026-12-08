@@ -4,7 +4,7 @@ title: Page model
 description: How a Blattomat sheet is laid out, A4 in mm, the box of each block, z order, pages, guide lines and the grid.
 tags: [page, layout, doc]
 covers: [text, shape, ruling, name, points, symbol, image, maths, table, suchsel, zahlenmauer, zahlenhaus, zahlenkette, pfeilbild, operatorfeld, rechenrad, rechentabelle, magischesquadrat, malquadrat, zerlegungsfeld, halbschriftlich, zehnerfeld, stellenwertbild, stellenwerttafel, zahlzerlegung, nachbarzahlen, rechendreieck, zahlenstrahl, hunderterfeld, uhr, selbstkontrolle]
-generated: { by: "human:pgoell", at: 2026-12-01T15:45:13Z }
+generated: { by: "human:pgoell", at: 2026-12-07T22:10:00Z }
 ---
 
 # Page model
@@ -41,7 +41,7 @@ Every block has the same box fields, whatever its type:
 | `locked` | `false`. A locked block is one the teacher fixed in place; leave it where it is. |
 | `props` | The type's own settings, on the type's page under [blocks](blocks/index.md). |
 
-Some blocks grow to fit what they hold: a maths block takes the height its exercises need, a Lineatur linked to the Lernwörter grows a row per word. `add_block` gives the box the block ends up with; place the next block from that answer, not from what you asked for.
+Some blocks grow to fit what they hold: a maths block takes the height its exercises need, a Lineatur linked to the Lernwörter grows a row per word. `add_block` gives the box the block ends up with; place the next block from that answer, not from what you asked for. A Lineatur's rows are its kind's own height times its `scale` (absent means 1): an `l2` at `scale: 1.5` has rows of 24 mm, so give it a height of whole rows of that size.
 
 ## No overlaps
 

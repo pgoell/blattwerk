@@ -1,7 +1,8 @@
 // What `squares` gives a Karo: one square for a character a reader sees.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { squares } from "./ruling";
+import { squares, type RulingBlock } from "./ruling";
+import { RULINGS, rulingOf, rulingScale } from "./look";
 
 const SHY = "\u00AD";
 const ZWJ = "\u200D";
@@ -106,5 +107,29 @@ describe("squares", () => {
     expect(squares("a\u0308\u0301", 4).map(([, , ch, o]) => [ch, o])).toEqual([["ä\u0301", 0]]);
     // A mark with no letter before it is its own square: there is nothing to put it on.
     expect(squares("\u0308a", 4).map(([, , ch]) => ch)).toEqual(["\u0308", "a"]);
+  });
+});
+
+describe("rulingOf", () => {
+  const block = (kind: string, scale?: unknown) => ({ id: "l", x: 0, y: 0, w: 180, h: 40, z: 1, type: "ruling" as const, props: { kind, color: "#222222", scale } }) as unknown as RulingBlock;
+  it("draws a kind at its own size without a scale", () => {
+    expect(rulingOf(block("l2"))).toBe(RULINGS.l2);
+  });
+  it("scales the row, the lines, the zones, the writing line and the font together", () => {
+    const r = rulingOf(block("l1", 1.5));
+    expect([r.row, r.at, r.zones, r.base, r.size]).toEqual([30, [3.75, 11.25, 18.75, 26.25], [3.75, 11.25, 18.75, 26.25], 18.75, 15]);
+  });
+  it("holds a stored scale to 0.5 to 2, and reads anything else as 1", () => {
+    fc.assert(
+      fc.property(fc.oneof(fc.double(), fc.string(), fc.constant(null), fc.boolean()), (scale) => {
+        const s = rulingScale(block("l3", scale));
+        expect(s).toBeGreaterThanOrEqual(0.5);
+        expect(s).toBeLessThanOrEqual(2);
+        if (typeof scale !== "number" || !Number.isFinite(scale)) expect(s).toBe(1);
+      }),
+    );
+  });
+  it("leaves Karo at its squares", () => {
+    expect(rulingOf(block("k5", 2))).toBe(RULINGS.k5);
   });
 });
