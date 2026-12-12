@@ -72,7 +72,7 @@ jobs:
             echo 'PROMPT_END'
           } >> "$GITHUB_OUTPUT"
       - if: steps.pick.outputs.area != ''
-        uses: anthropics/claude-code-action@6d5ae526d25ce88daa2200be073e1a373167f064 # v1.0.265
+        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df # v1.0.294
         env:
           # Strips the tokens from the environment of every command it runs; the
           # action writes one into .git/config, so the agent may not read .git.
