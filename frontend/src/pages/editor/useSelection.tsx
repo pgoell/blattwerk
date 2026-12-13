@@ -218,9 +218,11 @@ const mergeKey = useRef("");
   const top = Math.max(0, ...blocks.map((b) => b.z));
   // Snap lines: the page's, the teacher's own and the grid's, then the edges and centres of the blocks that stay put.
   const still = blocks.filter((b) => !ids.includes(b.id));
-  // The page's own are its margins and its centre.
-  const pageXs = [MARGIN, W / 2, W - MARGIN, ...guides.x, ...mine.x, ...lines(cell, W)];
-  const pageYs = [MARGIN, H / 2, H - MARGIN, ...guides.y, ...mine.y, ...lines(cell, H)];
+  // The page's own are its margins and its centre. The edges of the blocks on the page before and after, where that
+  // page has the same format, let a task start at the height it has there.
+  const near = [page - 1, page + 1].filter((n) => pages[n] && sizes[n][0] === W).flatMap((n) => pages[n].blocks.map(outline));
+  const pageXs = [MARGIN, W / 2, W - MARGIN, ...guides.x, ...mine.x, ...lines(cell, W), ...near.flatMap((b) => [b.x, b.x + b.w])];
+  const pageYs = [MARGIN, H / 2, H - MARGIN, ...guides.y, ...mine.y, ...lines(cell, H), ...near.flatMap((b) => [b.y, b.y + b.h])];
   const xs = loose ? [] : [...pageXs, ...still.map(outline).flatMap((b) => [b.x, b.x + b.w / 2, b.x + b.w])];
   const ys = loose ? [] : [...pageYs, ...still.map(outline).flatMap((b) => [b.y, b.y + b.h / 2, b.y + b.h])];
 
