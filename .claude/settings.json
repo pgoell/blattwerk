@@ -1,7 +1,9 @@
 {
   "enabledPlugins": {
     "emil@pgoell-claude-tools": true,
-    "vercel@pgoell-claude-tools": true
+    "vercel@pgoell-claude-tools": true,
+    "pstack@pgoell-claude-tools": true,
+    "cursor-team-kit@pgoell-claude-tools": true
   },
   "hooks": {
     "PreToolUse": [
@@ -15,5 +17,13 @@
         ]
       }
     ]
+  },
+  "extraKnownMarketplaces": {
+    "pgoell-claude-tools": {
+      "source": {
+        "source": "github",
+        "repo": "pgoell/pgoell-claude-tools"
+      }
+    }
   }
 }
